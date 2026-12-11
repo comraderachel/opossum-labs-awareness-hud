@@ -35,7 +35,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "121126093";
+string BUILD_NUM = "121126094";
 
 string HUD_VERSION = "1.0";
 
@@ -796,6 +796,8 @@ default
         gChannel = -(integer)llFrand(1000000000) - 1000000000;
         llListen(gChannel, "", llGetOwner(), "");
 
+        gHealLast = (integer)llLinksetDataRead(P + "cheal");
+
         llSetTimerEvent(5);
 
         gWatchGrace = llGetUnixTime() + 30;
@@ -893,13 +895,16 @@ default
         }
 
 // self-heal: below 2000 free at a quiescent moment, reset - but at
-// most once per 600 s, so a steady state under the line can never
-// turn into a 2 s reset loop
+// most once per 600 s. The timestamp is written to linkset data and
+// read back at boot: a plain global re-arms on every reset (the r94
+// field log caught looped resets 2 s apart), so the stamp must
+// survive the reset it gates
         if (cf < 2000 && gMode == 0 && gPickDue == 0 &&
             !gWelcome && gSetupDue == 0 && !gCoreWatch &&
             now - gHealLast >= 600)
         {
             gHealLast = now;
+            llLinksetDataWrite(P + "cheal", (string)now);
             watchRing("selfheal: reset at " + (string)cf + " free");
             llResetScript();
         }

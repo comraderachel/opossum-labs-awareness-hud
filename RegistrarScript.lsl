@@ -22,7 +22,7 @@
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "121126093";
+string BUILD_NUM = "121126094";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -903,6 +903,7 @@ default
     {
 
         gBootFree = llGetFreeMemory();
+        gHealLast = (integer)llLinksetDataRead(P + "rheal");
         llOwnerSay("Registrar Script ready (Build " + BUILD_NUM +
             "). Memory: " + memPct(gBootFree));
         dbgLog("RBOOT", "free=" + (string)gBootFree);
@@ -1046,8 +1047,10 @@ default
 // looped here. The gate fires only when free memory has halved
 // against this boot's entry reading, so it self-scales to any build
 // and cannot fire on a fresh boot. The 600 s rate limit covers the
-// other door: a steady state under the line resets at most once per
-// ten minutes instead of looping every 2 s tick.
+// other door - and its timestamp is written to linkset data,
+// because a plain global re-arms on every reset: the r94 field log
+// caught looped resets 2 s apart despite this limit. Boot reads the
+// stamp back, so the limit holds across the reset it gates.
         if (llGetFreeMemory() * 2 < gBootFree && gScanCount == 0 &&
             gCensusLeft == 0 && gScanLines == 0 &&
             llGetListLength(gPickKeys) == 0 &&
@@ -1058,6 +1061,7 @@ default
             if (llGetFreeMemory() * 2 < gBootFree)
             {
                 gHealLast = now;
+                llLinksetDataWrite(P + "rheal", (string)now);
                 logErr("selfheal: reset at " +
                     (string)llGetFreeMemory() + " free");
                 llResetScript();
