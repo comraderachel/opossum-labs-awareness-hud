@@ -15,13 +15,14 @@
 // This script owns every account-data fetch: arrival lookups, List All,
 // the census, the Watch+ picker, and the manual update check. Its
 // memory guards are priced against live population, and a quiescent
-// self-heal reset keeps boot memory available.
+// self-heal reset - gated against this boot's own floor - keeps
+// memory available on builds that boot low.
 
 // ---------- constants and globals ----------
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "121126089";
+string BUILD_NUM = "121126090";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -960,14 +961,19 @@ default
             gPickDue = 0;
         }
 
-// self-heal: reset at a quiescent moment restores boot memory
-        if (llGetFreeMemory() < 6000 && gScanCount == 0 &&
+// self-heal: reset at a quiescent moment restores boot memory.
+// Boot-relative gate: this build boots under the old absolute 6,000
+// floor, and a reset at the boot floor gains nothing - the r89 build
+// looped here. The gate fires only when free memory has halved
+// against this boot's entry reading, so it self-scales to any build
+// and cannot fire on a fresh boot.
+        if (llGetFreeMemory() * 2 < gBootFree && gScanCount == 0 &&
             gCensusLeft == 0 && gScanLines == 0 &&
             llGetListLength(gPickKeys) == 0 &&
             llGetListLength(gPending) == 0)
         {
             gcNudge();
-            if (llGetFreeMemory() < 6000)
+            if (llGetFreeMemory() * 2 < gBootFree)
             {
                 logErr("selfheal: reset at " +
                     (string)llGetFreeMemory() + " free");
