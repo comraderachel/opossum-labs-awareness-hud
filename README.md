@@ -187,6 +187,7 @@ Invariants to respect when editing:
 
 - ARCHITECTURE.md - every script's states, flows and the message bus,
   with diagrams.
+- CHANGELOG.md - major changes and fixes between builds, newest first.
 - The help notecard - end-user documentation (CC BY-SA 4.0), readable
   outside Second Life too.
 - Each script header - a short license notice, what the script owns,
