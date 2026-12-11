@@ -2,7 +2,7 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 89 (build 121126089), Data 88 (121210088), Registrar 89 (121126089), Companion 89 (121126089).
+Current rounds: Core 89 (build 121126089), Data 88 (121210088), Registrar 90 (121126090), Companion 89 (121126089).
 
 ## The Big Picture
 
@@ -123,7 +123,7 @@ flowchart TD
 
 Everything above flows out as events and notes; the Registrar does the actual account lookups, so a slow dataserver never stalls detection.
 
-## Registrar Script (r89) - lookups, listings, census, Watch+, update check
+## Registrar Script (r90) - lookups, listings, census, Watch+, update check
 
 The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All four of its row-pipeline request kinds share one pipeline with memory guards priced against live population; the manual update check runs outside it.
 
@@ -154,7 +154,7 @@ stateDiagram-v2
   ManualAdd --> PickOpen : UUID submitted
   PickOpen --> NoPick : Back, or 120 s with no response
   ManualAdd --> NoPick : Back, or 120 s with no response
-  NoPick --> SelfHeal : free memory under 6000 and all gates quiet
+  NoPick --> SelfHeal : free memory halved against this boot's floor and all gates quiet
   SelfHeal : gcNudge, re-read, logErr selfheal, llResetScript
   SelfHeal --> NoPick : boot re-asks SYNC, mirrors back within one pass
 ```
