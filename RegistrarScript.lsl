@@ -22,7 +22,7 @@
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "121126091";
+string BUILD_NUM = "121126092";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -67,7 +67,9 @@ integer gEnabled;
 integer gHaveState;
 list gWatch;
 
-key gUpdReq;
+string gUpdReq = "";
+
+integer gUpdAt = 0;
 
 string gUpdHud;
 
@@ -819,10 +821,13 @@ doWatchPlus()
         buttons, gChannel);
 }
 
-// Settings > Update: fetch the repo VERSION file and compare builds
+// Settings > Update: fetch the repo VERSION file and compare builds.
+// The busy handle is a STRING with "" for idle: an unassigned key
+// global does not read as NULL_KEY at boot, which made the very
+// first click answer BUSY forever (r92 field find).
 startUpdateCheck()
 {
-    if (gUpdReq != NULL_KEY)
+    if (gUpdReq != "")
     {
         llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BUSY", "");
         return;
@@ -831,8 +836,15 @@ startUpdateCheck()
     llMessageLinked(LINK_SET, LM_MEM_ASK, "", "");
     string u = "https://raw.githubusercontent.com/comraderachel/" +
         "opossum-labs-awareness-hud/main/VERSION";
-    gUpdReq = llHTTPRequest(u,
+    key rq = llHTTPRequest(u,
         [HTTP_METHOD, "GET", HTTP_BODY_MAXLENGTH, 2048], "");
+    if (rq == NULL_KEY)
+    {
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|ERR|0", "");
+        return;
+    }
+    gUpdReq = (string)rq;
+    gUpdAt = llGetUnixTime();
 }
 
 // ---------- events ----------
@@ -961,6 +973,13 @@ default
         {
             gPickKeys = [];
             gPickDue = 0;
+        }
+
+// update-check expiry: a dropped reply must not wedge BUSY forever
+        if (gUpdReq != "" && now - gUpdAt > 90)
+        {
+            logErr("update check never answered - busy state cleared");
+            gUpdReq = "";
         }
 
 // self-heal: reset at a quiescent moment restores boot memory.
@@ -1093,7 +1112,7 @@ default
 
         if (num == LM_MEM_TELL)
         {
-            if (gUpdReq == NULL_KEY)
+            if (gUpdReq == "")
                 return;
             list mf = llParseString2List(str, ["|"], []);
             if (gUpdHud != "")
@@ -1171,9 +1190,9 @@ default
 // the update check reply: compare repo builds to the collected ones
     http_response(key id, integer status, list meta, string body)
     {
-        if (id != gUpdReq)
+        if (gUpdReq == "" || (string)id != gUpdReq)
             return;
-        gUpdReq = NULL_KEY;
+        gUpdReq = "";
         if (status != 200)
         {
             llMessageLinked(LINK_SET, LM_SAY,
