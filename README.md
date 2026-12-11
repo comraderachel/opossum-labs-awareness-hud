@@ -18,11 +18,11 @@ memory only. No external services, no backend, nothing leaves the object.
 
 | File | Role | Build |
 |---|---|---|
-| `OpossumLabs-AwarenessHUD-CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep | 121126089 |
-| `OpossumLabs-AwarenessHUD-DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 121210088 |
-| `OpossumLabs-AwarenessHUD-RegistrarScript.lsl` | Arrival lookups, List All, census, Watch+ picker, update check, self-heal | 121126089 |
-| `OpossumLabs-AwarenessHUD-CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 121126089 |
-| `OpossumLabs-AwarenessHUD-HelpNotecard.txt` | In-world help notecard | v1.0 |
+| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep | 121126089 |
+| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 121210088 |
+| `RegistrarScript.lsl` | Arrival lookups, List All, census, Watch+ picker, update check, self-heal | 121126089 |
+| `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 121126089 |
+| `HelpNotecard.txt` | In-world help notecard | v1.0 |
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid
 renders on GitHub).
