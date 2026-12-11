@@ -61,7 +61,7 @@ The two safety loops worth calling out:
 - Core sweeps the three worker heartbeats (`hb`, `rhb`, `chb`); a stale one fails the power light to a red blink and writes a failure ring entry.
 - The Companion watches Core the same way (`corehb`, stale after 120 seconds) because a dead Core cannot report itself. Whoever notices, the wearer sees the light.
 
-## Core Script (r87) - settings, watch list, power light
+## Core Script (r89) - settings, watch list, power light
 
 The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It never talks to the dataserver.
 
@@ -71,7 +71,7 @@ flowchart TD
   idle -->|"touch: power button"| power["setPower: save pref, broadcast UI_STATE"]
   idle -->|"touch: other panel prims"| panel["scope, ping sound, reseat hint"]
   idle -->|"owner chat command"| chatcmd["handleCmd: reseat and friends"]
-  idle -->|"UI_CMD from Companion"| uicmd["SYNC: push watch and settings mirrors, SCAN or CENSUS relay, ADD or REMOVE watch, WIPE, STATUS"]
+  idle -->|"UI_CMD from Companion"| uicmd["SYNC: push watch and settings mirrors, SCAN, CENSUS or UPDCHK relay, ADD or REMOVE watch, WIPE, STATUS"]
   uicmd --> watchedit["addWatch or removeWatchByIndex: save CSV to SMH.watch, broadcast LM_WATCH_LIST"]
   idle -->|"every pass"| hb["publish corehb heartbeat"]
   idle -->|"every pass"| sweep["checkFailures: hb, rhb, chb freshness"]
@@ -98,7 +98,7 @@ stateDiagram-v2
 
 Reseat recovery: `lastpt` records the panel position; a Status Check compares it and prints the reseat hint when prims drifted, and the reseat command rebuilds the default placement.
 
-## Data Script (r81) - the detection engine
+## Data Script (r88) - the detection engine
 
 One timer, one sweep loop, no dataserver. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing.
 
@@ -123,13 +123,13 @@ flowchart TD
 
 Everything above flows out as events and notes; the Registrar does the actual account lookups, so a slow dataserver never stalls detection.
 
-## Registrar Script (r85) - lookups, listings, census, Watch+
+## Registrar Script (r89) - lookups, listings, census, Watch+, update check
 
-The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All four of its request kinds share one row pipeline with memory guards priced against live population.
+The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All four of its row-pipeline request kinds share one pipeline with memory guards priced against live population; the manual update check runs outside it.
 
 ```mermaid
 flowchart TD
-  req["Requests: LOOK from Data, SCAN from Core, CENSUS from Core, NEAR from Companion"]
+  req["Requests: LOOK from Data, SCAN from Core, CENSUS from Core, UPDCHK from Core, NEAR from Companion"]
   req --> guard{"memory guards: population x 102 + 3500, fit-cap, ask budget"}
   guard -->|"refused"| refuse["honest refusal: too-busy dialog or trimmed count, RREFUSE in ring"]
   guard -->|"passes"| ask["askAgent rows: born and pay queries to the dataserver"]
@@ -161,9 +161,9 @@ stateDiagram-v2
 
 Self-heal gates: no scan wave (`gScanCount`), no census (`gCensusLeft`), no buffered listing lines (`gScanLines`), no pick dialog (`gPickKeys`), no pending rows (`gPending`). The pick expiry is what reopens the last gate after a dismissed dialog.
 
-## Companion Script (r86) - menus, dialogs, the text valve
+## Companion Script (r89) - menus, dialogs, the text valve
 
-Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, the welcome flow, the encounter log, and the self-heals.
+Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, the welcome flow, the encounter log, the update verdicts, and the self-heals.
 
 ```mermaid
 stateDiagram-v2
@@ -178,6 +178,8 @@ stateDiagram-v2
   Area --> Settings : Back
   Settings --> Diagnostics
   Diagnostics --> Settings : Back
+  Settings --> UpdChk : Update
+  UpdChk --> Settings : verdict said in chat
   Settings --> ConfirmWipe : Wipe
   ConfirmWipe --> Settings : Cancel or confirm
   Settings --> Main : Back
