@@ -30,7 +30,7 @@ integer LM_MEM_ASK = 19036;
 integer LM_MEM_TELL = 19037;
 
 string P = "SMH.";
-string BUILD_NUM = "110226081";
+string BUILD_NUM = "121210088";
 
 integer ERR_LOG_SLOTS = 10;
 
@@ -657,7 +657,9 @@ default
                     gmin = 1;
                 llOwnerSay("Detection resumed after about " + (string)gmin +
                     " minute(s) - the HUD is ON and a region summary follows.");
-                llMessageLinked(LINK_SET, LM_SWEEP_ASK, "CENSUS|A", "");
+// a rewear adopt runs its own census right after; send only one
+                if (gBaselined || !gCensusOnAdopt)
+                    llMessageLinked(LINK_SET, LM_SWEEP_ASK, "CENSUS|A", "");
             }
         }
         gHb = now;

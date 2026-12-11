@@ -18,7 +18,7 @@ memory only. No external services, no backend, nothing leaves the object.
 | File | Role | Build |
 |---|---|---|
 | `OpossumLabs-AwarenessHUD-CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep | 111126087 |
-| `OpossumLabs-AwarenessHUD-DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 110226081 |
+| `OpossumLabs-AwarenessHUD-DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 121210088 |
 | `OpossumLabs-AwarenessHUD-RegistrarScript.lsl` | Arrival lookups, List All, census, Watch+ picker, self-heal | 110626085 |
 | `OpossumLabs-AwarenessHUD-CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 110626086 |
 | `OpossumLabs-AwarenessHUD-HelpNotecard.txt` | In-world help notecard | v1.0 |
