@@ -35,7 +35,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "121126089";
+string BUILD_NUM = "121126091";
 
 string HUD_VERSION = "1.0";
 
@@ -62,6 +62,8 @@ integer gRemPage;
 integer gMemShowT;
 
 integer gLowLast = 0;
+
+integer gHealLast = 0;
 
 integer gCoreWatch;
 
@@ -886,10 +888,14 @@ default
             llLinksetDataWrite(P + "errNext", (string)i);
         }
 
-// self-heal: below 2000 free at a quiescent moment, reset
+// self-heal: below 2000 free at a quiescent moment, reset - but at
+// most once per 600 s, so a steady state under the line can never
+// turn into a 2 s reset loop
         if (cf < 2000 && gMode == 0 && gPickDue == 0 &&
-            !gWelcome && gSetupDue == 0 && !gCoreWatch)
+            !gWelcome && gSetupDue == 0 && !gCoreWatch &&
+            now - gHealLast >= 600)
         {
+            gHealLast = now;
             watchRing("selfheal: reset at " + (string)cf + " free");
             llResetScript();
         }
