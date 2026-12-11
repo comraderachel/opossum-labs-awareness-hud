@@ -22,7 +22,7 @@
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "121126090";
+string BUILD_NUM = "121126091";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -103,6 +103,8 @@ integer gPickDue = 0;
 integer PICK_LINGER = 120;
 
 integer gChannel = -1;
+
+integer gHealLast = 0;
 
 string memPct(integer freeBytes)
 {
@@ -966,15 +968,19 @@ default
 // floor, and a reset at the boot floor gains nothing - the r89 build
 // looped here. The gate fires only when free memory has halved
 // against this boot's entry reading, so it self-scales to any build
-// and cannot fire on a fresh boot.
+// and cannot fire on a fresh boot. The 600 s rate limit covers the
+// other door: a steady state under the line resets at most once per
+// ten minutes instead of looping every 2 s tick.
         if (llGetFreeMemory() * 2 < gBootFree && gScanCount == 0 &&
             gCensusLeft == 0 && gScanLines == 0 &&
             llGetListLength(gPickKeys) == 0 &&
-            llGetListLength(gPending) == 0)
+            llGetListLength(gPending) == 0 &&
+            now - gHealLast >= 600)
         {
             gcNudge();
             if (llGetFreeMemory() * 2 < gBootFree)
             {
+                gHealLast = now;
                 logErr("selfheal: reset at " +
                     (string)llGetFreeMemory() + " free");
                 llResetScript();
