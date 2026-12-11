@@ -7,6 +7,21 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121126094 - round 94, 2026-12-11
+
+Changed: RegistrarScript.lsl, CompanionScript.lsl
+
+- Fixed: the self-heal rate limit could be defeated by the resets it gates.
+  The 600 second timestamp was a script global, which re-arms to zero on
+  every reset - a script whose settled memory sat under its heal line
+  could reset every 2 seconds, one reset erasing the cooldown as it fired.
+  A field log caught five self-heals in one evening, three of them within
+  16 seconds. The timestamp now lives in linkset data (SMH.rheal in the
+  Registrar, SMH.cheal in the Companion) and is read back at boot, so the
+  limit holds across resets. Worst case for any mis-set threshold is now
+  honestly one reset per 10 minutes. A Wipe clears the stamps with the
+  rest of the saved state.
+
 ## Build 121126093 - round 93, 2026-12-11
 
 Changed: RegistrarScript.lsl, CompanionScript.lsl
