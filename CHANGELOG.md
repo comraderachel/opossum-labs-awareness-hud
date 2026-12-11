@@ -1,0 +1,94 @@
+# Changelog
+
+Opossum Labs Awareness HUD. A version is a build number: MMDDYY plus the
+development round (121126093 = December 11 2026, round 93). Scripts changed in
+the same round share one build number. Status Check (Settings > Diagnostics)
+prints all four builds, and Settings > Update compares them against this
+repository's VERSION file. Entries are newest first, and each entry lists
+only the scripts that changed.
+
+## Build 121126093 - round 93, 2026-12-11
+
+Changed: RegistrarScript.lsl, CompanionScript.lsl
+
+- Update check: the Registrar now waits for the other three scripts to answer
+  its memory poll before comparing builds against the VERSION file, instead
+  of comparing with whatever had arrived when the download finished. It seeds
+  its own entry, counts replies, and finishes the moment all are in; a 10
+  second fallback compares anyway and records which replies were missing.
+- Update check: a script that is stopped or whose reply was dropped is now
+  named in the verdict, either as not running or with your build against the
+  current one. Before this fix a missing reply made a script compare as
+  empty, and the check could print "no differences found" while a script was
+  missing from the comparison.
+
+## Build 121126092 - round 92, 2026-12-11
+
+Changed: RegistrarScript.lsl
+
+- Fixed: Settings > Update answered "an update check is already running" on
+  its first click. The busy handle was an unassigned key global that never
+  read as idle at boot, so every click was refused. The idle state is now an
+  empty string, a request that cannot be dispatched reports an error, and a
+  90 second expiry clears the busy state if a reply is ever lost.
+
+## Build 121126091 - round 91, 2026-12-11
+
+Changed: RegistrarScript.lsl, CompanionScript.lsl
+
+- Self-heal resets in both scripts are rate-limited to one per 10 minutes.
+  Before, a script whose settled memory sat below its own heal line would
+  reset every 2 seconds forever. The worst case for any mis-set threshold is
+  now a single reset, which is the documented self-heal behavior.
+
+## Build 121126090 - round 90, 2026-12-11
+
+Changed: RegistrarScript.lsl
+
+- Fixed: the Registrar reset itself in a loop every few seconds at boot. The
+  self-heal threshold was an absolute 6,000 bytes, priced when a fresh boot
+  left about 10 KB free; this build's compile floor is about 5.5 KB, so a
+  healthy boot sat permanently under the line. The gate is now boot-relative
+  - it fires only when free memory has halved against this boot's reading -
+  and scales to future builds by itself.
+
+## Build 121126089 - round 89, 2026-12-11
+
+Changed: CoreScript.lsl, RegistrarScript.lsl, CompanionScript.lsl
+
+- New: the Settings > Update button. It fetches the VERSION file from this
+  repository, compares each script's build, and reports up to date, the
+  scripts that are behind, or an error. This is the HUD's only network use.
+- The repository turned public at this round.
+
+## Build 121210088 - round 88, 2026-12-10
+
+Changed: DataScript.lsl
+
+- Fixed: the ARRIVAL SUMMARY printed twice after logging in. The away-gap
+  resume census no longer duplicates the rewear adopt census.
+
+## v1.0 development line, rounds 1-87 (October 2026 onward)
+
+The HUD took shape through 87 rounds before per-script build numbers
+existed. The major arcs, for the record:
+
+- Architecture: two scripts became four (Core, Companion, Data, Registrar),
+  split by volatility so listing bursts and dialog work never share a heap
+  with the detection loop. All durable state moved to linkset data, which is
+  what makes any script safe to reset.
+- Detection: arrival announcements with account age, payment status and
+  language, watch-list enter/leave alerts with a sound ping, region-wide
+  scripted-agent detection, the region census summary, the nearest-first
+  Watch+ picker, and the encounter log.
+- Memory: dynamic tracking caps, population-priced listing guards, adaptive
+  sweep backpressure, and honest degradation notes instead of Stack-Heap
+  Collisions in busy regions.
+- Self-monitoring: heartbeats, the Core failure sweep, the Companion's
+  watchdog on Core, the debug log ring with Status Check, and self-healing
+  memory resets with quiescence gates.
+- Resilience: teleport and region-crossing event races fixed, no-script-parcel
+  dormancy with a resume notice, login stale-flood purges, and sim freezes
+  waited out and reported rather than fought.
+- Retail model: no-modify scripts, watch-list migration on owner change,
+  GPL-3.0 headers, the help notecard under CC BY-SA 4.0, and this repository.
