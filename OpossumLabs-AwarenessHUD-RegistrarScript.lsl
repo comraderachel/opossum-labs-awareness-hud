@@ -13,15 +13,15 @@
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script owns every account-data fetch: arrival lookups, List All,
-// the census, and the Watch+ picker. Its memory guards are priced
-// against live population, and a quiescent self-heal reset keeps
-// boot memory available.
+// the census, the Watch+ picker, and the manual update check. Its
+// memory guards are priced against live population, and a quiescent
+// self-heal reset keeps boot memory available.
 
 // ---------- constants and globals ----------
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "110626085";
+string BUILD_NUM = "121126089";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -65,6 +65,10 @@ integer gRange;
 integer gEnabled;
 integer gHaveState;
 list gWatch;
+
+key gUpdReq;
+
+string gUpdHud;
 
 list gPending;
 
@@ -812,6 +816,22 @@ doWatchPlus()
         buttons, gChannel);
 }
 
+// Settings > Update: fetch the repo VERSION file and compare builds
+startUpdateCheck()
+{
+    if (gUpdReq != NULL_KEY)
+    {
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BUSY", "");
+        return;
+    }
+    gUpdHud = "";
+    llMessageLinked(LINK_SET, LM_MEM_ASK, "", "");
+    string u = "https://raw.githubusercontent.com/comraderachel/" +
+        "opossum-labs-awareness-hud/main/VERSION";
+    gUpdReq = llHTTPRequest(u,
+        [HTTP_METHOD, "GET", HTTP_BODY_MAXLENGTH, 2048], "");
+}
+
 // ---------- events ----------
 default
 {
@@ -1025,6 +1045,8 @@ default
                 askAgent((key)llGetSubString(str, 5, -1), "A");
             else if (str == "NEAR")
                 doWatchPlus();
+            else if (str == "UPDCHK")
+                startUpdateCheck();
             return;
         }
 
@@ -1054,6 +1076,17 @@ default
             llMessageLinked(LINK_SET, LM_MEM_TELL,
                 "Registrar Script|" + (string)llGetFreeMemory() +
                 "|" + BUILD_NUM, "");
+            return;
+        }
+
+        if (num == LM_MEM_TELL)
+        {
+            if (gUpdReq == NULL_KEY)
+                return;
+            list mf = llParseString2List(str, ["|"], []);
+            if (gUpdHud != "")
+                gUpdHud += "|";
+            gUpdHud += llList2String(mf, 0) + "=" + llList2String(mf, 2);
             return;
         }
     }
@@ -1121,5 +1154,48 @@ default
             resetScan();
             clearPipeline();
         }
+    }
+
+// the update check reply: compare repo builds to the collected ones
+    http_response(key id, integer status, list meta, string body)
+    {
+        if (id != gUpdReq)
+            return;
+        gUpdReq = NULL_KEY;
+        if (status != 200)
+        {
+            llMessageLinked(LINK_SET, LM_SAY,
+                "N|UPD|ERR|" + (string)status, "");
+            return;
+        }
+        string behind = "";
+        list lines = llParseString2List(body, ["\n"], []);
+        integer i;
+        for (i = 0; i < llGetListLength(lines); i++)
+        {
+            string ln = llStringTrim(llList2String(lines, i), STRING_TRIM);
+            integer eq = llSubStringIndex(ln, "=");
+            if (eq > 0)
+            {
+                string nm = llStringTrim(llGetSubString(ln, 0, eq - 1), STRING_TRIM);
+                string rb = llStringTrim(llGetSubString(ln, eq + 1, -1), STRING_TRIM);
+                string mine = "";
+                integer p = llSubStringIndex(gUpdHud, nm + "=");
+                if (p >= 0)
+                {
+                    string rest = llGetSubString(gUpdHud + "|",
+                        p + llStringLength(nm) + 1, -1);
+                    integer e = llSubStringIndex(rest, "|");
+                    if (e > 0)
+                        mine = llGetSubString(rest, 0, e - 1);
+                }
+                if (mine != rb)
+                    behind += nm + "=" + mine + "=" + rb + "|";
+            }
+        }
+        if (behind == "")
+            llMessageLinked(LINK_SET, LM_SAY, "N|UPD|OK", "");
+        else
+            llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BEHIND|" + behind, "");
     }
 }

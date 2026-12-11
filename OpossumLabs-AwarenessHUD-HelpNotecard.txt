@@ -589,6 +589,7 @@ the redeliver function on the SL Marketplace -
 https://marketplace.secondlife.com/stores/148048
 The scripts are full permission, so you can also copy the
 latest versions from the GitHub repository above and paste
-them into your HUD's inventory.
+them into your HUD's inventory. The Settings > Update button
+checks whether your HUD is current.
 
 ==========================================================================

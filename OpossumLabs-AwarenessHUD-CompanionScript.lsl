@@ -35,7 +35,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "110626086";
+string BUILD_NUM = "121126089";
 
 string HUD_VERSION = "1.0";
 
@@ -58,6 +58,8 @@ integer gMenu = 0;
 integer gPickDue = 0;
 
 integer gRemPage;
+
+integer gMemShowT;
 
 integer gLowLast = 0;
 
@@ -436,6 +438,53 @@ handleSay(string str, key id)
 
         else if (code == "SUMSTOCK")
             llOwnerSay("Still taking stock of this region - try Summary again in a few seconds.");
+
+        else if (code == "UPD")
+        {
+            string u = llList2String(f, 2);
+            if (u == "OK")
+                llOwnerSay("Update check: your HUD matches the current " +
+                    "GitHub release - you are up to date.");
+            else if (u == "BUSY")
+                llOwnerSay("An update check is already running - watch " +
+                    "for its result.");
+            else if (u == "ERR")
+                llOwnerSay("Update check: GitHub did not answer (status " +
+                    llList2String(f, 3) + ") - try again later.");
+            else
+            {
+                string t = "";
+                integer n = 0;
+                integer i;
+                for (i = 3; i < llGetListLength(f); i++)
+                {
+                    list e = llParseString2List(llList2String(f, i), ["="], []);
+                    if (llGetListLength(e) == 3)
+                    {
+                        n += 1;
+                        if (t != "")
+                            t += ", ";
+                        if (llList2String(e, 1) == "")
+                            t += llList2String(e, 0) + " (not running)";
+                        else
+                            t += llList2String(e, 0) + " (yours " +
+                                llList2String(e, 1) + ", current " +
+                                llList2String(e, 2) + ")";
+                    }
+                }
+                if (n == 0)
+                    llOwnerSay("Update check: no differences found.");
+                else
+                {
+                    llOwnerSay("Update check: " + (string)n +
+                        " script(s) differ from the current GitHub release: " + t + ".");
+                    llOwnerSay("To update, edit the HUD, open the Contents " +
+                        "tab, open each script and paste the new code from " +
+                        "github.com/comraderachel/opossum-labs-awareness-hud, " +
+                        "or use marketplace redelivery.");
+                }
+            }
+        }
         else if (code == "PAUSE")
         {
 
@@ -508,7 +557,7 @@ showSettingsMenu()
     gMenu = 1;
     llDialog(llGetOwner(),
         "Settings\n" + uiStatus(),
-        ["Area", "Debug", "Wipe", "Back"],
+        ["Area", "Debug", "Update", "Wipe", "Back"],
         gChannel);
 }
 
@@ -963,6 +1012,11 @@ default
             showDebugMenu();
             return;
         }
+        if (msg == "Update")
+        {
+            llMessageLinked(LINK_SET, LM_UI_CMD, "UPDCHK", "");
+            return;
+        }
         if (msg == "Status Check")
         {
 
@@ -988,6 +1042,7 @@ default
             }
             if (shown == 0)
                 llOwnerSay("Debug errors: none recorded.");
+            gMemShowT = llGetUnixTime();
             llMessageLinked(LINK_SET, LM_MEM_ASK, "", "");
             return;
         }
@@ -1139,6 +1194,8 @@ default
 
         if (num == LM_MEM_TELL)
         {
+            if (llGetUnixTime() - gMemShowT > 10)
+                return;
 
             list f = llParseString2List(str, ["|"], []);
             string mline = "Debug: " + llList2String(f, 0) + " - " +
