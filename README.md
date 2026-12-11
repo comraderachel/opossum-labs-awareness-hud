@@ -12,15 +12,16 @@ memory only. No external services, no backend, nothing leaves the object.
 - List All, nearest-first Watch+ picker, region census summary
 - Parcel / radius / region scope, power button, in-world help notecard
 - Self-monitoring: heartbeats, failure sweep, self-healing memory resets
+- Manual update check against the GitHub release (Settings > Update)
 
 ## The four scripts
 
 | File | Role | Build |
 |---|---|---|
-| `OpossumLabs-AwarenessHUD-CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep | 111126087 |
+| `OpossumLabs-AwarenessHUD-CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep | 121126089 |
 | `OpossumLabs-AwarenessHUD-DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 121210088 |
-| `OpossumLabs-AwarenessHUD-RegistrarScript.lsl` | Arrival lookups, List All, census, Watch+ picker, self-heal | 110626085 |
-| `OpossumLabs-AwarenessHUD-CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 110626086 |
+| `OpossumLabs-AwarenessHUD-RegistrarScript.lsl` | Arrival lookups, List All, census, Watch+ picker, update check, self-heal | 121126089 |
+| `OpossumLabs-AwarenessHUD-CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 121126089 |
 | `OpossumLabs-AwarenessHUD-HelpNotecard.txt` | In-world help notecard | v1.0 |
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid
@@ -216,8 +217,10 @@ Invariants to respect when editing:
 
 ## Compatibility
 
-Second Life regions (LSL, Mono runtime). No external HTTP services, no
-database, no listener ports. Works as an attachment in any linkset.
+Second Life regions (LSL, Mono runtime). No database, no listener ports.
+The only network use is the Settings > Update button, which fetches one
+version file from GitHub when pressed. Works as an attachment in any
+linkset.
 
 ## License and branding
 

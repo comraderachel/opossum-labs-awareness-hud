@@ -42,7 +42,7 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "111126087";
+string BUILD_NUM = "121126089";
 
 integer CDBG_SLOTS = 8;
 
@@ -793,6 +793,13 @@ handleCmd(string cmd)
                 llMessageLinked(LINK_SET, LM_SWEEP_ASK, "CENSUS", "");
             else
                 notifyOwner("Data Script missing - add it to the HUD contents for detection, List All and Summary.");
+        }
+        else if (cmd == "UPDCHK")
+        {
+            if (llGetInventoryType(REGISTRAR_SCRIPT_NAME) == INVENTORY_SCRIPT)
+                llMessageLinked(LINK_SET, LM_SWEEP_ASK, "UPDCHK", "");
+            else
+                notifyOwner("Registrar Script missing - add it to the HUD contents for the update check.");
         }
         else if (cmd == "STATUS")
             notifyOwner(statusLine());

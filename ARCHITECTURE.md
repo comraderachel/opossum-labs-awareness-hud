@@ -2,7 +2,7 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 87 (build 111126087), Data 88 (121210088), Registrar 85 (110626085), Companion 86 (110626086).
+Current rounds: Core 89 (build 121126089), Data 88 (121210088), Registrar 89 (121126089), Companion 89 (121126089).
 
 ## The Big Picture
 
@@ -236,12 +236,12 @@ Link messages (all scripts, `LINK_SET` broadcast, each script matches only its o
 | LM_UI_CMD 19030 | Companion to Core | menu actions: SYNC, SCAN, CENSUS, ADD, REMOVE, WIPE, STATUS |
 | LM_UI_STATE 19029 | Core to all | enabled, scope, range mirror |
 | LM_WATCH_LIST 19031 | Core to all | watch list CSV mirror |
-| LM_SWEEP_ASK 19034 | mixed | NEAR from Companion, SCAN and CENSUS relay from Core, LOOK and CENSUS A from Data; Data itself answers REBASE only |
+| LM_SWEEP_ASK 19034 | mixed | NEAR from Companion, SCAN, CENSUS and UPDCHK relay from Core, LOOK and CENSUS A from Data; Data itself answers REBASE only |
 | LM_SAY 19027 | workers to Companion | text-valve codes: A, L, W, AE, C, D, N, NR |
 | LM_EVENT 19035 | Data to Core, Companion | OUT, BUSY, WIN, WOUT, WFOUND |
 | LM_LANG_ASK / TELL 19024 / 19025 | Registrar to Companion and back | viewer language code to display name |
 | LM_DATA_ASK / TELL 19032 / 19033 | Core to Data and back | ping handshake |
-| LM_MEM_ASK / TELL 19036 / 19037 | any script | Debug line: name, free bytes, build |
+| LM_MEM_ASK / TELL 19036 / 19037 | any script | Debug line: name, free bytes, build; the update check collects the four builds on the same wire |
 
 Linkset data keys (`SMH.*`), the only durable state:
 
