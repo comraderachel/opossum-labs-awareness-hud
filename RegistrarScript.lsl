@@ -22,7 +22,7 @@
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "121126092";
+string BUILD_NUM = "121126093";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -72,6 +72,10 @@ string gUpdReq = "";
 integer gUpdAt = 0;
 
 string gUpdHud;
+
+string gUpdBody = "";
+
+integer gUpdNeed = 0;
 
 list gPending;
 
@@ -824,7 +828,10 @@ doWatchPlus()
 // Settings > Update: fetch the repo VERSION file and compare builds.
 // The busy handle is a STRING with "" for idle: an unassigned key
 // global does not read as NULL_KEY at boot, which made the very
-// first click answer BUSY forever (r92 field find).
+// first click answer BUSY forever (r92 field find). The Registrar
+// seeds its own entry and COUNTS the other three TELLs, and the
+// compare waits for them: a dropped TELL once compared empty and
+// the missing script silently vanished from the verdict (r93).
 startUpdateCheck()
 {
     if (gUpdReq != "")
@@ -832,19 +839,60 @@ startUpdateCheck()
         llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BUSY", "");
         return;
     }
-    gUpdHud = "";
+    gUpdHud = "Registrar Script=" + BUILD_NUM;
+    gUpdBody = "";
     llMessageLinked(LINK_SET, LM_MEM_ASK, "", "");
+    gUpdNeed = 3;
     string u = "https://raw.githubusercontent.com/comraderachel/" +
         "opossum-labs-awareness-hud/main/VERSION";
     key rq = llHTTPRequest(u,
         [HTTP_METHOD, "GET", HTTP_BODY_MAXLENGTH, 2048], "");
     if (rq == NULL_KEY)
     {
+        gUpdNeed = 0;
         llMessageLinked(LINK_SET, LM_SAY, "N|UPD|ERR|0", "");
         return;
     }
     gUpdReq = (string)rq;
     gUpdAt = llGetUnixTime();
+}
+
+// compare the fetched repo builds against the collected TELLs; a
+// script whose TELL never arrived compares empty and the verdict
+// renders it as not running
+finishUpdateCheck(string body)
+{
+    gUpdBody = "";
+    gUpdNeed = 0;
+    string behind = "";
+    list lines = llParseString2List(body, ["\n"], []);
+    integer i;
+    for (i = 0; i < llGetListLength(lines); i++)
+    {
+        string ln = llStringTrim(llList2String(lines, i), STRING_TRIM);
+        integer eq = llSubStringIndex(ln, "=");
+        if (eq > 0)
+        {
+            string nm = llStringTrim(llGetSubString(ln, 0, eq - 1), STRING_TRIM);
+            string rb = llStringTrim(llGetSubString(ln, eq + 1, -1), STRING_TRIM);
+            string mine = "";
+            integer p = llSubStringIndex(gUpdHud, nm + "=");
+            if (p >= 0)
+            {
+                string rest = llGetSubString(gUpdHud + "|",
+                    p + llStringLength(nm) + 1, -1);
+                integer e = llSubStringIndex(rest, "|");
+                if (e > 0)
+                    mine = llGetSubString(rest, 0, e - 1);
+            }
+            if (mine != rb)
+                behind += nm + "=" + mine + "=" + rb + "|";
+        }
+    }
+    if (behind == "")
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|OK", "");
+    else
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BEHIND|" + behind, "");
 }
 
 // ---------- events ----------
@@ -980,6 +1028,16 @@ default
         {
             logErr("update check never answered - busy state cleared");
             gUpdReq = "";
+            gUpdNeed = 0;
+            gUpdBody = "";
+        }
+
+// a parked check whose TELLs never came: compare with what is there
+        if (gUpdBody != "" && now - gUpdAt > 10)
+        {
+            logErr("update check waited for " + (string)gUpdNeed +
+                " missing memory tell(s) - compared anyway");
+            finishUpdateCheck(gUpdBody);
         }
 
 // self-heal: reset at a quiescent moment restores boot memory.
@@ -1112,12 +1170,19 @@ default
 
         if (num == LM_MEM_TELL)
         {
-            if (gUpdReq == "")
+            if (gUpdNeed <= 0)
                 return;
             list mf = llParseString2List(str, ["|"], []);
+// this script's own TELL is a round-trip on its own broadcast; the
+// seeded entry already carries it - count only the other three
+            if (llList2String(mf, 0) == "Registrar Script")
+                return;
             if (gUpdHud != "")
                 gUpdHud += "|";
             gUpdHud += llList2String(mf, 0) + "=" + llList2String(mf, 2);
+            gUpdNeed = gUpdNeed - 1;
+            if (gUpdNeed == 0 && gUpdBody != "")
+                finishUpdateCheck(gUpdBody);
             return;
         }
     }
@@ -1187,7 +1252,7 @@ default
         }
     }
 
-// the update check reply: compare repo builds to the collected ones
+// the update check reply: compare once every TELL has been counted
     http_response(key id, integer status, list meta, string body)
     {
         if (gUpdReq == "" || (string)id != gUpdReq)
@@ -1195,38 +1260,17 @@ default
         gUpdReq = "";
         if (status != 200)
         {
+            gUpdNeed = 0;
             llMessageLinked(LINK_SET, LM_SAY,
                 "N|UPD|ERR|" + (string)status, "");
             return;
         }
-        string behind = "";
-        list lines = llParseString2List(body, ["\n"], []);
-        integer i;
-        for (i = 0; i < llGetListLength(lines); i++)
+        if (gUpdNeed > 0)
         {
-            string ln = llStringTrim(llList2String(lines, i), STRING_TRIM);
-            integer eq = llSubStringIndex(ln, "=");
-            if (eq > 0)
-            {
-                string nm = llStringTrim(llGetSubString(ln, 0, eq - 1), STRING_TRIM);
-                string rb = llStringTrim(llGetSubString(ln, eq + 1, -1), STRING_TRIM);
-                string mine = "";
-                integer p = llSubStringIndex(gUpdHud, nm + "=");
-                if (p >= 0)
-                {
-                    string rest = llGetSubString(gUpdHud + "|",
-                        p + llStringLength(nm) + 1, -1);
-                    integer e = llSubStringIndex(rest, "|");
-                    if (e > 0)
-                        mine = llGetSubString(rest, 0, e - 1);
-                }
-                if (mine != rb)
-                    behind += nm + "=" + mine + "=" + rb + "|";
-            }
+// a TELL was dropped: park the body, the timer finishes at +10 s
+            gUpdBody = body;
+            return;
         }
-        if (behind == "")
-            llMessageLinked(LINK_SET, LM_SAY, "N|UPD|OK", "");
-        else
-            llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BEHIND|" + behind, "");
+        finishUpdateCheck(body);
     }
 }

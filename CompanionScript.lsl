@@ -35,7 +35,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "121126091";
+string BUILD_NUM = "121126093";
 
 string HUD_VERSION = "1.0";
 
@@ -460,7 +460,11 @@ handleSay(string str, key id)
                 integer i;
                 for (i = 3; i < llGetListLength(f); i++)
                 {
-                    list e = llParseString2List(llList2String(f, i), ["="], []);
+// keep nulls: a script missing from the check carries an EMPTY
+// build ("Name==current"), and llParseString2List drops the empty
+// element - the entry then failed the 3-part test and silently
+// vanished, printing "no differences found" (r93 field find)
+                    list e = llParseStringKeepNulls(llList2String(f, i), ["="], []);
                     if (llGetListLength(e) == 3)
                     {
                         n += 1;
