@@ -2,7 +2,7 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 89 (build 121126089), Data 88 (121210088), Registrar 92 (121126092), Companion 91 (121126091).
+Current rounds: Core 89 (build 121126089), Data 88 (121210088), Registrar 93 (121126093), Companion 93 (121126093).
 
 ## The Big Picture
 
@@ -123,7 +123,7 @@ flowchart TD
 
 Everything above flows out as events and notes; the Registrar does the actual account lookups, so a slow dataserver never stalls detection.
 
-## Registrar Script (r92) - lookups, listings, census, Watch+, update check
+## Registrar Script (r93) - lookups, listings, census, Watch+, update check
 
 The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All four of its row-pipeline request kinds share one pipeline with memory guards priced against live population; the manual update check runs outside it.
 
@@ -161,7 +161,7 @@ stateDiagram-v2
 
 Self-heal gates: no scan wave (`gScanCount`), no census (`gCensusLeft`), no buffered listing lines (`gScanLines`), no pick dialog (`gPickKeys`), no pending rows (`gPending`). The pick expiry is what reopens the last gate after a dismissed dialog.
 
-## Companion Script (r91) - menus, dialogs, the text valve
+## Companion Script (r93) - menus, dialogs, the text valve
 
 Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, the welcome flow, the encounter log, the update verdicts, and the self-heals.
 
@@ -243,7 +243,7 @@ Link messages (all scripts, `LINK_SET` broadcast, each script matches only its o
 | LM_EVENT 19035 | Data to Core, Companion | OUT, BUSY, WIN, WOUT, WFOUND |
 | LM_LANG_ASK / TELL 19024 / 19025 | Registrar to Companion and back | viewer language code to display name |
 | LM_DATA_ASK / TELL 19032 / 19033 | Core to Data and back | ping handshake |
-| LM_MEM_ASK / TELL 19036 / 19037 | any script | Debug line: name, free bytes, build; the update check collects the four builds on the same wire |
+| LM_MEM_ASK / TELL 19036 / 19037 | any script | Debug line: name, free bytes, build; the update check seeds the Registrar's own entry and counts the other three TELLs, waiting up to 10 s for dropped ones |
 
 Linkset data keys (`SMH.*`), the only durable state:
 
