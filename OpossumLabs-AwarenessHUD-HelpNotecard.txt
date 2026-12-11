@@ -135,7 +135,7 @@ Status: quick summary of on/off, Area (where the HUD is
   watching), watch count, and a warning naming any script
   that has stopped (all quiet when every script is
   healthy). The line ends with the build number
-  (e.g. "Build:110126080") - quote it when reporting an
+  (e.g. "Build:121126089") - quote it when reporting an
   issue. (Memory is NOT here
   anymore - use Settings > Debug > Status Check for that.)
 Settings: opens the settings submenu (below).
@@ -176,7 +176,7 @@ Debug: opens the diagnostics submenu:
   version, your current settings, the private chat channel,
   the linkset-data space, and one memory line for each of
   the four scripts, each as "N free (P% used) | Build:
-  110126080" - the build number on each line tells you
+  121126089" - the build number on each line tells you
   which build EACH script is running (they should all
   match). The
   four memory lines can appear in any order - but a script
@@ -206,6 +206,13 @@ Debug: opens the diagnostics submenu:
   first - copy the block whole when reporting an issue.
   (The listing script's story prints with Status Check while
   Debug Log is on, so one Status Check captures everything.)
+Update: checks whether a newer version of these scripts exists
+  on the project's GitHub page. The HUD fetches one small
+  version file, compares it against the four scripts it is
+  running, and answers in chat: either everything matches the
+  current release, or it names each script that differs, with
+  your build and the current one. The answer also explains
+  how to update (see the Updates note near the end).
 Wipe: erase ALL saved settings, the watch list and the
   troubleshooting history (the error log and the freeze and
   gap records that Status Check reports), then reset all
