@@ -29,8 +29,11 @@ renders on GitHub).
 
 ## Quick start
 
-1. Rez or wear the HUD object. The scripts may live in any prim of the
-   linkset; the Core rebuilds its default panel placement on boot.
+1. Rez or wear the HUD object. Keep the Core Script in the root prim -
+   clicks on the unscripted button prims fall through to the root, so
+   the Core only receives them from there. The other three scripts may
+   live in any prim of the linkset; the Core rebuilds its default panel
+   placement on boot.
 2. Create a new script in the object, paste one file into it, save, and
    repeat for all four scripts. The Status Check menu option prints each
    script's build number to confirm what is running.
@@ -74,8 +77,10 @@ Missing buttons degrade, they do not break:
   decorative prims as you like, and never reuse the four button names
   on them.
 
-The object's contents (the scripts themselves may sit in any prim of
-the linkset; they talk over link messages):
+The object's contents (the Core Script must sit in the root prim -
+clicks on the unscripted button prims fall through to the root; the
+other three scripts may sit in any prim of the linkset, they talk
+over link messages):
 
 - The four scripts, each pasted into its own new script and saved.
   Current viewers compile LSL as Mono by default, which is what these
