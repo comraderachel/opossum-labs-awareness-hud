@@ -176,9 +176,11 @@ Debug: opens the diagnostics submenu:
   version, your current settings, the private chat channel,
   the linkset-data space, and one memory line for each of
   the four scripts, each as "N free (P% used) | Build:
-  121126089" - the build number on each line tells you
-  which build EACH script is running (they should all
-  match). The
+  121126089". Each script carries its own build number,
+  and a current release often mixes them - four different
+  numbers is normal. Settings > Update is the check that
+  says whether your scripts match the current release.
+  The
   four memory lines can appear in any order - but a script
   that has halted shows NO line at all, and that gap is
   itself the diagnosis. The report also lists recent known errors,
@@ -211,7 +213,8 @@ Update: checks whether a newer version of these scripts exists
   version file, compares it against the four scripts it is
   running, and answers in chat: either everything matches the
   current release, or it names each script that differs, with
-  your build and the current one. The answer also explains
+  your build and the current one. A script that is not
+  running is named as not running. The answer also explains
   how to update (see the Updates note near the end).
 Wipe: erase ALL saved settings, the watch list and the
   troubleshooting history (the error log and the freeze and

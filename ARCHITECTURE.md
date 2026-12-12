@@ -63,7 +63,7 @@ The two safety loops worth calling out:
 
 ## Core Script (r89) - settings, watch list, power light
 
-The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It never talks to the dataserver.
+The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It never talks to the dataserver. It lives in the root prim by necessity: clicks on the unscripted button prims fall through to the root prim, so the Core only receives them from there.
 
 ```mermaid
 flowchart TD
