@@ -1,20 +1,22 @@
 // Opossum Labs Awareness HUD v1.0 - Core Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 //
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// The script is MPL-2.0 and must remain full permission and
-// source-visible if you redistribute it.
+// This program is free software: you can redistribute it and/or
+// modify it under the terms of the GNU General Public License as
+// published by the Free Software Foundation, either version 3 of
+// the License, or (at your option) any later version. Full license
+// text is in the source repository (address below).
 //
-// This software is distributed without any warranty, including
-// the implied warranty of merchantability or fitness for a
-// particular purpose.
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script owns the settings, the watch list, the panel buttons,
 // the power light, persistence, and the failure sweep over the
-// other three scripts.
+// other three scripts. It also owns the language name map and
+// publishes it to linkset data one code per key, so no reader ever
+// holds the whole map in its heap.
 
 // ---------- constants and globals ----------
 integer MAX_WATCHED = 20;
@@ -42,7 +44,7 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "121126089";
+string BUILD_NUM = "121326095";
 
 integer CDBG_SLOTS = 8;
 
@@ -838,7 +840,16 @@ default
 
         llLinksetDataDelete(P + "coregap");
 
-        llLinksetDataWrite(P + "langmap", LANG_MAP);
+// language map as one key per code: a reader fetches ~20 bytes for
+// one language instead of materializing the whole ~2.5 KB map (the
+// whole-map read was collapsing the Registrar on first arrival)
+        list lmp = llParseString2List(LANG_MAP, ["|"], []);
+        integer lmi;
+        for (lmi = 0; lmi + 1 < llGetListLength(lmp); lmi += 2)
+            llLinksetDataWrite(P + "lang." + llList2String(lmp, lmi),
+                llList2String(lmp, lmi + 1));
+        lmp = [];
+        llLinksetDataDelete(P + "langmap");
         loadSettings();
         gLinkPower = findLinkByName(BUTTON_POWER);
         if (gLinkPower == -1)
