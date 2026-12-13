@@ -18,9 +18,9 @@ memory only. No external services, no backend, nothing leaves the object.
 
 | File | Role | Build |
 |---|---|---|
-| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep | 121126089 |
+| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 121326095 |
 | `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 121210088 |
-| `RegistrarScript.lsl` | Arrival lookups, List All, census, Watch+ picker, update check, self-heal | 121126094 |
+| `RegistrarScript.lsl` | Arrival lookups, List All, census, Watch+ picker, update check, self-heal | 121326095 |
 | `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 121126094 |
 | `HelpNotecard.txt` | In-world help notecard | v1.0 |
 
@@ -165,8 +165,9 @@ fully functional within one timer pass.
 
 Degrade honestly, never crash. Every memory-heavy path has a guard
 priced against live population (a listing costs roughly 102 bytes per
-avatar in the region), a fit-cap that trims counts instead of failing,
-and an honest refusal line when the work genuinely does not fit.
+avatar in the region), with the reserve anchored to the script's boot
+floor, a fit-cap that trims counts instead of failing, and an honest
+refusal line when the work genuinely does not fit.
 `llGetFreeMemory()` under-reports until Mono's lazy collector runs, so
 every guard nudges the collector before reading. Copy this pattern if
 you copy nothing else.

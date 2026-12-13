@@ -7,6 +7,24 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121326095 - round 95, 2026-12-13
+
+Changed: CoreScript.lsl, RegistrarScript.lsl
+
+- Fixed: five memory guard floors in the Registrar were absolute numbers
+  priced when the script booted with about 10 KB free. At the current
+  3.4 KB boot floor they refused ordinary work: a field log showed a
+  6-avatar region counting 1 avatar and "5 more (low memory)", new
+  accounts "not counted (low script memory)", and List All refusing even
+  in an empty region. All five floors are now anchored to the script's
+  own boot-free memory instead of fixed byte counts.
+- Fixed: the Registrar resolved an uncached viewer language by reading
+  the entire ~2.5 KB language map into its heap, which collapsed a
+  3.4 KB heap and fired a self-heal reset on the first arrival after
+  every boot. The Core now publishes the language map as one linkset-data
+  key per language code, and the Registrar reads and caches a single
+  small key per language.
+
 ## Build 121126094 - round 94, 2026-12-11
 
 Changed: RegistrarScript.lsl, CompanionScript.lsl

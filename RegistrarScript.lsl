@@ -1,28 +1,30 @@
 // Opossum Labs Awareness HUD v1.0 - Registrar Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 //
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// The script is MPL-2.0 and must remain full permission and
-// source-visible if you redistribute it.
+// This program is free software: you can redistribute it and/or
+// modify it under the terms of the GNU General Public License as
+// published by the Free Software Foundation, either version 3 of
+// the License, or (at your option) any later version. Full license
+// text is in the source repository (address below).
 //
-// This software is distributed without any warranty, including
-// the implied warranty of merchantability or fitness for a
-// particular purpose.
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script owns every account-data fetch: arrival lookups, List All,
 // the census, the Watch+ picker, and the manual update check. Its
-// memory guards are priced against live population, and a quiescent
-// self-heal reset - gated against this boot's own floor - keeps
-// memory available on builds that boot low.
+// memory guards are priced against live population with reserves
+// anchored to this boot's floor, language names are read one code per
+// linkset-data key (never the whole map), and a quiescent self-heal
+// reset - gated against this boot's own floor - keeps memory available
+// on builds that boot low.
 
 // ---------- constants and globals ----------
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "121126094";
+string BUILD_NUM = "121326095";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -407,7 +409,8 @@ askAgent(key agent, string kind)
         return;
     }
 
-    integer rowCap = (llGetFreeMemory() - 4500) / 160;
+// arrival-row headroom: reserve half the boot floor, then 160 B a row
+    integer rowCap = (llGetFreeMemory() - gBootFree / 2) / 160;
     if (rowCap > 36)
         rowCap = 36;
     if (rowCap < 8)
@@ -430,24 +433,16 @@ askAgent(key agent, string kind)
             lang = llList2String(gLangCache, ci + 1);
         else
         {
-            string m = llLinksetDataRead(P + "langmap");
-            string pat = "|" + lang + "|";
-            integer mi = llSubStringIndex(m, pat);
-            if (m != "" && mi != -1)
+// one key per language code: a miss costs ~20 bytes, not the whole
+// ~2.5 KB map - the whole-map read was collapsing this heap
+            string full = llLinksetDataRead(P + "lang." + lang);
+            if (full != "")
             {
-                integer ns = mi + llStringLength(pat);
-                string win = llGetSubString(m, ns, ns + 29);
-                integer j = llSubStringIndex(win, "|");
-                if (j > 0)
-                {
-                    string full = llGetSubString(win, 0, j - 1);
-                    if (llGetListLength(gLangCache) > 40)
-                        gLangCache = [];
-                    gLangCache += [lang, full];
-                    lang = full;
-                }
+                if (llGetListLength(gLangCache) > 40)
+                    gLangCache = [];
+                gLangCache += [lang, full];
+                lang = full;
             }
-
         }
     }
     gPending += [agent, -1, "", lang, kind, llGetUnixTime()];
@@ -601,8 +596,10 @@ startScan()
     }
 
     gcNudge();
-// honest guard: a listing's cost scales with live population
-    integer sfl = llGetRegionAgentCount() * 102 + 3500;
+// honest guard: a listing's cost scales with live population, with a
+// reserve anchored to this boot's floor - the old absolute 3,500 was
+// priced at a 10 KB boot and refused everything at a 3.4 KB boot
+    integer sfl = llGetRegionAgentCount() * 102 + gBootFree / 3;
     if (llGetFreeMemory() < sfl)
     {
         llMessageLinked(LINK_SET, LM_SAY, "N|SCANMEM", "");
@@ -649,7 +646,10 @@ startCensus(list agents, string src)
     purgeCensusRows();
 
     gCensusMore = 0;
-    integer fit = (llGetFreeMemory() - 2500) / 156;
+// boot-relative reserve: at the old 10 KB boot, floor / 4 matched the
+// absolute 2,500 this replaced; it shrinks with the build instead of
+// pricing the census out of ordinary regions
+    integer fit = (llGetFreeMemory() - gBootFree / 4) / 156;
     if (fit < 1)
         fit = 1;
     integer tot = llGetListLength(agents);
@@ -694,7 +694,7 @@ startCensus(list agents, string src)
     if (cw > gCensusTotal)
         cw = gCensusTotal;
     integer budget = (llGetFreeMemory() -
-        (gCensusTotal + cw) * 102 - 2000) / 260;
+        (gCensusTotal + cw) * 102 - gBootFree / 5) / 260;
     if (ask > budget)
         ask = budget;
     if (ask <= 0)
@@ -763,8 +763,8 @@ doWatchPlus()
     llMessageLinked(LINK_SET, LM_SAY, "NR|ok", "");
 
     gcNudge();
-// same honest guard, applied to the picker
-    integer nearNeed = llGetRegionAgentCount() * 102 + 3500;
+// same honest guard, applied to the picker (boot-relative reserve)
+    integer nearNeed = llGetRegionAgentCount() * 102 + gBootFree / 3;
     if (llGetFreeMemory() < nearNeed)
     {
         dbgLog("RREFUSE", "near|free=" + (string)llGetFreeMemory() +

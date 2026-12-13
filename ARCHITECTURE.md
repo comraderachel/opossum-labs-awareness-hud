@@ -2,7 +2,7 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 89 (build 121126089), Data 88 (121210088), Registrar 94 (121126094), Companion 94 (121126094).
+Current rounds: Core 95 (build 121326095), Data 88 (121210088), Registrar 95 (121326095), Companion 94 (121126094).
 
 ## The Big Picture
 
@@ -61,9 +61,9 @@ The two safety loops worth calling out:
 - Core sweeps the three worker heartbeats (`hb`, `rhb`, `chb`); a stale one fails the power light to a red blink and writes a failure ring entry.
 - The Companion watches Core the same way (`corehb`, stale after 120 seconds) because a dead Core cannot report itself. Whoever notices, the wearer sees the light.
 
-## Core Script (r89) - settings, watch list, power light
+## Core Script (r95) - settings, watch list, power light, language map
 
-The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It never talks to the dataserver. It lives in the root prim by necessity: clicks on the unscripted button prims fall through to the root prim, so the Core only receives them from there.
+The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It publishes the language map at boot as one linkset-data key per language code. It never talks to the dataserver. It lives in the root prim by necessity: clicks on the unscripted button prims fall through to the root prim, so the Core only receives them from there.
 
 ```mermaid
 flowchart TD
@@ -123,14 +123,14 @@ flowchart TD
 
 Everything above flows out as events and notes; the Registrar does the actual account lookups, so a slow dataserver never stalls detection.
 
-## Registrar Script (r94) - lookups, listings, census, Watch+, update check
+## Registrar Script (r95) - lookups, listings, census, Watch+, update check
 
-The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All four of its row-pipeline request kinds share one pipeline with memory guards priced against live population; the manual update check runs outside it.
+The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All four of its row-pipeline request kinds share one pipeline with memory guards priced against live population with reserves anchored to the boot floor; the manual update check runs outside it.
 
 ```mermaid
 flowchart TD
   req["Requests: LOOK from Data, SCAN from Core, CENSUS from Core, UPDCHK from Core, NEAR from Companion"]
-  req --> guard{"memory guards: population x 102 + 3500, fit-cap, ask budget"}
+  req --> guard{"memory guards: population x 102 + boot-relative reserve, fit-cap, ask budget"}
   guard -->|"refused"| refuse["honest refusal: too-busy dialog or trimmed count, RREFUSE in ring"]
   guard -->|"passes"| ask["askAgent rows: born and pay queries to the dataserver"]
   ask --> pend["gPending rows, each with an expiry"]
@@ -218,8 +218,7 @@ sequenceDiagram
   D ->> G: LOOK key
   G ->> S: born date and payment queries
   S -->> G: answers
-  G ->> M: language ask if not cached in langmap
-  M -->> G: language name
+  G ->> G: read the lang.code key if not cached, one small key per code published by Core
   G ->> C: finished arrival row
   C ->> C: flags, ping sound if flagged, distance snapshot
   C ->> M: A, scope, name, age, pay, language, flags, distance
@@ -241,7 +240,7 @@ Link messages (all scripts, `LINK_SET` broadcast, each script matches only its o
 | LM_SWEEP_ASK 19034 | mixed | NEAR from Companion, SCAN, CENSUS and UPDCHK relay from Core, LOOK and CENSUS A from Data; Data itself answers REBASE only |
 | LM_SAY 19027 | workers to Companion | text-valve codes: A, L, W, AE, C, D, N, NR |
 | LM_EVENT 19035 | Data to Core, Companion | OUT, BUSY, WIN, WOUT, WFOUND |
-| LM_LANG_ASK / TELL 19024 / 19025 | Registrar to Companion and back | viewer language code to display name |
+| LM_LANG_ASK / TELL 19024 / 19025 | Core to Companion and back | boot liveness ping: Core asks, Companion answers ping=ok |
 | LM_DATA_ASK / TELL 19032 / 19033 | Core to Data and back | ping handshake |
 | LM_MEM_ASK / TELL 19036 / 19037 | any script | Debug line: name, free bytes, build; the update check seeds the Registrar's own entry and counts the other three TELLs, waiting up to 10 s for dropped ones |
 
@@ -259,6 +258,6 @@ Linkset data keys (`SMH.*`), the only durable state:
 | dlog, cdbg, rdbg, dbg | each script | debug ring entries |
 | err0 to err9, errNext | Data and Registrar | error ring, ten slots |
 | enc, encdays | Companion | encounter log and retention |
-| langmap | Registrar | cached viewer language codes |
+| lang.* (38 keys) | Core | one key per language code, its full display name; the Registrar caches what it reads |
 
 <!-- ARCHITECTURE.md mirrors the awareness-hud-architecture canvas. Update this file when script rounds or flows change. -->
