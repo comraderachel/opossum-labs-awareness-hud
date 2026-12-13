@@ -230,11 +230,13 @@ linkset.
 
 ## License and branding
 
-The code - the four .lsl scripts - is GPL-3.0-or-later. See LICENSE for
+The code - the four .lsl scripts - is MPL-2.0. See LICENSE for
 the full text. The scripts carry the standard per-file notice in their
-headers. If you redistribute the HUD in-world, keep the license headers
-intact and point recipients at this repository for the source - the
-help notecard already does.
+headers. If you redistribute a script, it must remain full permission
+and source-visible; anything you build around it in the product
+carries no such requirement. Keep the license headers intact and
+point recipients at this repository for the source - the help
+notecard already does.
 
 The help notecard text is documentation, not code, and is separately
 licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA

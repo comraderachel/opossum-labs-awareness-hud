@@ -587,7 +587,9 @@ Enjoy your travels!
 
 Made by Opossum Labs
 
-This HUD is open source under the GPL-3.0 license. Source
+This HUD is open source under the MPL-2.0 license. The
+scripts must remain full permission and source-visible if you
+redistribute them. Source
 code: github.com/comraderachel/opossum-labs-awareness-hud
 
 This help text is not code and carries its own license:
