@@ -7,6 +7,22 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121426096 - round 96, 2026-12-14
+
+Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl,
+CompanionScript.lsl
+
+- Relicensed: the four scripts now carry the Mozilla Public License
+  2.0 header notice instead of the GPL-3.0 notice. The script is
+  MPL-2.0 and must remain full permission and source-visible if you
+  redistribute it. Copies already distributed under GPL-3.0 remain
+  GPL-3.0; this relicensing applies going forward.
+- Version 1.1 is the current release: the script headers now mark
+  Version 1.1 as the current release carrying the most recent fixes,
+  and the version shown in the boot ready lines, the main menu and
+  the first-wear welcome reads v1.1 (it read v1.0 before). No
+  behavior changed in this round.
+
 ## Build 121326095 - round 95, 2026-12-13
 
 Changed: CoreScript.lsl, RegistrarScript.lsl

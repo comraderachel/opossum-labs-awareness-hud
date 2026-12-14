@@ -1,15 +1,13 @@
-// Opossum Labs Awareness HUD v1.0 - Data Script
+// Opossum Labs Awareness HUD v1.1 - Data Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
+// Version 1.1 - the current release, carrying the most recent fixes
+// (build 121426096).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // The script is MPL-2.0 and must remain full permission and
 // source-visible if you redistribute it.
-//
-// This software is distributed without any warranty, including
-// the implied warranty of merchantability or fitness for a
-// particular purpose.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script is the detection engine: a 2 s sweep loop that diffs the
@@ -30,7 +28,7 @@ integer LM_MEM_ASK = 19036;
 integer LM_MEM_TELL = 19037;
 
 string P = "SMH.";
-string BUILD_NUM = "121210088";
+string BUILD_NUM = "121426096";
 
 integer ERR_LOG_SLOTS = 10;
 

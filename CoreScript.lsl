@@ -1,15 +1,13 @@
-// Opossum Labs Awareness HUD v1.0 - Core Script
+// Opossum Labs Awareness HUD v1.1 - Core Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
+// Version 1.1 - the current release, carrying the most recent fixes
+// (build 121426096).
 //
-// This program is free software: you can redistribute it and/or
-// modify it under the terms of the GNU General Public License as
-// published by the Free Software Foundation, either version 3 of
-// the License, or (at your option) any later version. Full license
-// text is in the source repository (address below).
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// The script is MPL-2.0 and must remain full permission and
+// source-visible if you redistribute it.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script owns the settings, the watch list, the panel buttons,
@@ -44,11 +42,11 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "121326095";
+string BUILD_NUM = "121426096";
 
 integer CDBG_SLOTS = 8;
 
-string HUD_VERSION = "1.0";
+string HUD_VERSION = "1.1";
 
 integer LM_LANG_ASK = 19024;
 integer LM_LANG_TELL = 19025;

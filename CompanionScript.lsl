@@ -1,15 +1,13 @@
-// Opossum Labs Awareness HUD v1.0 - Companion Script
+// Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
+// Version 1.1 - the current release, carrying the most recent fixes
+// (build 121426096).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // The script is MPL-2.0 and must remain full permission and
 // source-visible if you redistribute it.
-//
-// This software is distributed without any warranty, including
-// the implied warranty of merchantability or fitness for a
-// particular purpose.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script is the wearer's interface: every menu, every dialog and
@@ -35,9 +33,9 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "121126094";
+string BUILD_NUM = "121426096";
 
-string HUD_VERSION = "1.0";
+string HUD_VERSION = "1.1";
 
 integer ERR_LOG_SLOTS = 10;
 
