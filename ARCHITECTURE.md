@@ -2,7 +2,7 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 95 (build 121326095), Data 88 (121210088), Registrar 95 (121326095), Companion 94 (121126094).
+Current rounds: Core 96 (build 121426096), Data 96 (121426096), Registrar 96 (121426096), Companion 96 (121426096), all v1.1.
 
 ## The Big Picture
 
@@ -61,7 +61,7 @@ The two safety loops worth calling out:
 - Core sweeps the three worker heartbeats (`hb`, `rhb`, `chb`); a stale one fails the power light to a red blink and writes a failure ring entry.
 - The Companion watches Core the same way (`corehb`, stale after 120 seconds) because a dead Core cannot report itself. Whoever notices, the wearer sees the light.
 
-## Core Script (r95) - settings, watch list, power light, language map
+## Core Script (r96) - settings, watch list, power light, language map
 
 The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It publishes the language map at boot as one linkset-data key per language code. It never talks to the dataserver. It lives in the root prim by necessity: clicks on the unscripted button prims fall through to the root prim, so the Core only receives them from there.
 
@@ -98,7 +98,7 @@ stateDiagram-v2
 
 Reseat recovery: `lastpt` records the panel position; a Status Check compares it and prints the reseat hint when prims drifted, and the reseat command rebuilds the default placement.
 
-## Data Script (r88) - the detection engine
+## Data Script (r96) - the detection engine
 
 One timer, one sweep loop, no dataserver. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing.
 
@@ -123,7 +123,7 @@ flowchart TD
 
 Everything above flows out as events and notes; the Registrar does the actual account lookups, so a slow dataserver never stalls detection.
 
-## Registrar Script (r95) - lookups, listings, census, Watch+, update check
+## Registrar Script (r96) - lookups, listings, census, Watch+, update check
 
 The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All four of its row-pipeline request kinds share one pipeline with memory guards priced against live population with reserves anchored to the boot floor; the manual update check runs outside it.
 
@@ -161,7 +161,7 @@ stateDiagram-v2
 
 Self-heal gates: no scan wave (`gScanCount`), no census (`gCensusLeft`), no buffered listing lines (`gScanLines`), no pick dialog (`gPickKeys`), no pending rows (`gPending`). The pick expiry is what reopens the last gate after a dismissed dialog. The 600 s rate-limit timestamp lives in `SMH.rheal` because a plain global re-arms on every reset - the r94 field log caught looped resets 2 s apart despite the r91 limit.
 
-## Companion Script (r94) - menus, dialogs, the text valve
+## Companion Script (r96) - menus, dialogs, the text valve
 
 Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, the welcome flow, the encounter log, the update verdicts, and the self-heals.
 
