@@ -36,7 +36,8 @@ renders on GitHub).
    placement on boot.
 2. Create a new script in the object, paste one file into it, save, and
    repeat for all four scripts. The Status Check menu option prints each
-   script's build number to confirm what is running.
+   script's 
+build number to confirm what is running.
 3. Create a notecard, paste the help notecard text, and name it exactly
    `Awareness Hud Help` (the Core looks for this name).
 4. Wear the HUD. The first-time welcome flow walks you through the rest.
@@ -79,7 +80,8 @@ Missing buttons degrade, they do not break:
 
 The object's contents (the Core Script must sit in the root prim -
 clicks on the unscripted button prims fall through to the root; the
-other three scripts may sit in any prim of the linkset, they talk
+other three script
+s may sit in any prim of the linkset, they talk
 over link messages):
 
 - The four scripts, each pasted into its own new script and saved.
@@ -119,7 +121,8 @@ and prim count are all yours.
    On its first wear it seats itself on screen (designed and tested
    on the top right; other HUD positions get a sensible seat too).
    After that you can drag it anywhere and it stays where you put it.
-   The boot message prints a reseat command that brings it back if it
+   The boot message prints a 
+reseat command that brings it back if it
    ever ends up off screen.
 7. Press the Menu Button and run Status Check: it prints all four
    build numbers, which should match the builds table above.
@@ -159,7 +162,8 @@ in exactly one heap. Full text strings are the most expensive thing in
 LSL - never duplicate them across scripts.
 
 Mirrors, not requests. Core broadcasts the settings and the watch list
-as mirrors (LM_UI_STATE, LM_WATCH_LIST). Workers ask for a SYNC push at
+as mirrors (LM_UI_STATE, LM_WATCH_LIST). Workers ask for a SYNC pus
+h at
 boot instead of querying Core synchronously, so a restarting script is
 fully functional within one timer pass.
 
@@ -202,7 +206,8 @@ Invariants to respect when editing:
 ## Known issues and limitations
 
 - The watch list holds at most 20 entries.
-- In busy regions the memory guards trip on purpose: List All answers
+- In busy regions the memory guards trip on pu
+rpose: List All answers
   with a short memory note and Watch+ offers Manual Add only until the
   region quiets down. The HUD degrades; it never crashes.
 - The Watch+ picker and its Manual Add box expire after 120 seconds
@@ -241,7 +246,8 @@ notecard already does.
 
 The help notecard text is documentation, not code, and is separately
 licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA
-4.0). You may share and adapt it, including commercially, as long as you
+4.0). You may share and adapt it, including commercially, as
+ long as you
 credit Opossum Labs and share adaptations under the same license.
 
 The name "Opossum Labs" and this project's branding are not part of
@@ -253,3 +259,7 @@ Labs. Stating truthfully that your work is based on or derived from
 this project is fine and needs no permission.
 
 (c) 2026 Opossum Labs - rachel.possum in-world.
+
+## Credits
+
+Most of this code was written by an AI coding assistant (Vibe, built by Mistral AI) using Mistral Large and GLM models; comraderachel directed the design, review, and field testing.
