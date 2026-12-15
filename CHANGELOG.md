@@ -7,7 +7,7 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
-## Build 121426098 - round 97, 2026-12-14
+## Build 121426098 - round 98, 2026-12-14
 
 Changed: CompanionScript.lsl, HelpNotecard.txt
 
