@@ -2,7 +2,7 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 101 (build 121426101), Data 96 (121426096), Registrar 99 (121426099), Companion 101 (121426101), all v1.1.
+Current rounds: Core 102 (build 121426102), Data 96 (121426096), Registrar 102 (121426102), Companion 101 (121426101), all v1.1.
 
 ## The Big Picture
 
@@ -61,7 +61,7 @@ The two safety loops worth calling out:
 - Core sweeps the three worker heartbeats (`hb`, `rhb`, `chb`); a stale one fails the power light to a red blink and writes a failure ring entry.
 - The Companion watches Core the same way (`corehb`, stale after 120 seconds) because a dead Core cannot report itself. Whoever notices, the wearer sees the light.
 
-## Core Script (r101) - settings, watch list, power light, language map
+## Core Script (r102) - settings, watch list, power light, language map
 
 The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It publishes the language map at boot as one linkset-data key per language code. It never talks to the dataserver. It lives in the root prim by necessity: clicks on the unscripted button prims fall through to the root prim, so the Core only receives them from there. It never writes the setup marker: the Companion owns it, and a Core overwrite after a Wipe re-armed the welcome on a later self-heal (r96 field report).
 
@@ -123,9 +123,9 @@ flowchart TD
 
 Everything above flows out as events and notes; the Registrar does the actual account lookups, so a slow dataserver never stalls detection.
 
-## Registrar Script (r99) - lookups, listings, census, Watch+, update check
+## Registrar Script (r102) - lookups, listings, census, Watch+, update check
 
-The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All four of its row-pipeline request kinds share one pipeline with memory guards priced against live population with reserves anchored to the boot floor; the manual update check runs outside it. The adopt census parks while the arrival pipeline is busy and the timer starts it once the pipeline drains, so its guards price a clean heap; a partial new-account check is disclosed in the summary.
+The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All four of its row-pipeline request kinds share one pipeline with memory guards priced against live population with reserves anchored to the boot floor; the manual update check runs outside it. The adopt census parks while the arrival pipeline is busy and the timer starts it once the pipeline drains, so its guards price a clean heap; a partial new-account check is disclosed in the summary. Born dates are cached in linkset data, one key per avatar seen: a known person costs no born ask on arrival or census, a census over known people lands instantly, and the cache family is pool-bounded and cleared by Wipe.
 
 ```mermaid
 flowchart TD
@@ -252,6 +252,7 @@ Linkset data keys (`SMH.*`), the only durable state:
 | watch | Core | watch list CSV |
 | lastpt | Core | panel position; the reseat command rebuilds from it |
 | resetchan | Core | the owner-stable reseat channel, printed by Status Check |
+| bd.* | Registrar | born-date cache, one key per avatar seen; pool-bounded, Wipe clears the family |
 | setup | Companion | welcome done marker, deleted by Wipe |
 | cap | Data | tracking cap, read for busy-context lines |
 | corehb, hb, rhb, chb | each script | liveness heartbeats, the failure sweep and watchdog read them |
