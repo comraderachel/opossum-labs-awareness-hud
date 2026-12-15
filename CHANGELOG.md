@@ -7,6 +7,21 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121526104 - round 104, 2026-12-15
+
+Changed: RegistrarScript.lsl
+
+- Fixed: the r103 helper extraction backfired - Mono charges each
+  user function hundreds of bytes of fixed overhead, so the six
+  new helpers cost more than the duplicated blocks they replaced
+  (the field boot floor dropped from 1824 free to 800). All six
+  helpers are inlined back exactly as they were in r102, and the
+  merged scope filter is back to the three flat loops.
+- Kept: every r103 cap fix - the arrival-row minimum of 2, the
+  boot-priced request-table cap, the 12-pair language-cache
+  ceiling - plus one string-literal merge in the update-check
+  URL. No wording or menu changes.
+
 ## Build 121526103 - round 103, 2026-12-15
 
 Changed: RegistrarScript.lsl
