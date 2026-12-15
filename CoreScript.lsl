@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Core Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426096).
+// (build 121426097).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -42,7 +42,7 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "121426096";
+string BUILD_NUM = "121426097";
 
 integer CDBG_SLOTS = 8;
 
@@ -176,7 +176,11 @@ loadSettings()
         llLinksetDataDelete(P + "encNext");
 
         llLinksetDataWrite(P + "lastpt", "");
-        llLinksetDataWrite(P + "setup", "");
+        // P+"setup" is deliberately NOT written here: the Companion
+        // owns the welcome marker. Overwriting it after a Wipe (the
+        // Core reboots last and lands after the Companion's boot)
+        // re-armed the welcome on a later self-heal - the r96 field
+        // report of a random area question.
         savePref("owner", (string)gOwner);
         savePref("scope", "PARCEL");
         savePref("range", (string)gRange);

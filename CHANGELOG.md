@@ -7,6 +7,28 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121426097 - round 97, 2026-12-14
+
+Changed: CoreScript.lsl, CompanionScript.lsl
+
+- Fixed: the welcome flow could re-ask its area question hours or days
+  after a Wipe, with no data loss. The Wipe sequence resets the
+  Companion before the Core; the Companion's boot writes the
+  setup-done marker, and the Core's own boot then overwrote it back
+  to empty. The next Companion reset - a self-heal, hours later -
+  read the marker as missing and re-ran the welcome. The Core no
+  longer writes the setup marker at all: the Companion owns it, and
+  the new-owner and fresh-device cases are already caught by the
+  Companion's own owner check.
+- Fixed: an ignored welcome blocked the Companion's self-heal gate
+  forever, because only a dialog button answer cleared the welcome
+  flag. The welcome dialog now expires after 60 seconds and clears
+  the flag, so the self-heal gate reopens by itself.
+- The low-memory self-report now logs at most once per 30 minutes
+  instead of every 10 minutes, so a Companion settled just under the
+  low-water line no longer floods the ten-slot error ring and evicts
+  real errors from Status Check.
+
 ## Build 121426096 - round 96, 2026-12-14
 
 Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl,

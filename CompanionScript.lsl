@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426096).
+// (build 121426097).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -33,7 +33,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "121426096";
+string BUILD_NUM = "121426097";
 
 string HUD_VERSION = "1.1";
 
@@ -660,6 +660,7 @@ showWelcomeMenu()
 
     gMode = 0;
     gMenu = 6;
+    gModeExpiry = llGetUnixTime() + MENU_TIMEOUT;
     llDialog(llGetOwner(),
         "Welcome to your Opossum Labs Awareness HUD v" + HUD_VERSION + "!\n\n" +
         "It quietly tells you when someone enters where you are " +
@@ -875,7 +876,7 @@ default
         }
 
         integer cf = llGetFreeMemory();
-        if (cf < 2500 && llGetUnixTime() - gLowLast >= 600)
+        if (cf < 2500 && llGetUnixTime() - gLowLast >= 1800)
         {
             gLowLast = llGetUnixTime();
             integer i = (integer)llLinksetDataRead(P + "errNext");
@@ -909,6 +910,16 @@ default
 
         if (gMode != 0 && llGetUnixTime() > gModeExpiry)
             gMode = 0;
+
+// an ignored welcome must not block the self-heal gate forever
+// (finishSetup only runs on a button answer) - clear it when the
+// welcome dialog expires
+        if (gWelcome && gMode == 0 && gSetupDue == 0 &&
+            llGetUnixTime() > gModeExpiry)
+        {
+            gWelcome = FALSE;
+            gMenu = 0;
+        }
 
         if (gSetupDue != 0 && llGetUnixTime() >= gSetupDue)
         {
