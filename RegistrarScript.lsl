@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Registrar Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426102).
+// (build 121526103).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -13,16 +13,18 @@
 // This script owns every account-data fetch: arrival lookups, List All,
 // the census, the Watch+ picker, and the manual update check. Its
 // memory guards are priced against live population with reserves
-// anchored to this boot's floor, language names are read one code per
-// linkset-data key (never the whole map), and a quiescent self-heal
-// reset - gated against this boot's own floor - keeps memory available
-// on builds that boot low.
+// anchored to this boot's floor, every cap (arrival rows, the request
+// table, the language cache) is priced against the same floor so a
+// thin boot refuses work instead of colliding, language names are
+// read one code per linkset-data key (never the whole map), and a
+// quiescent self-heal reset - gated against this boot's own floor -
+// keeps memory available on builds that boot low.
 
 // ---------- constants and globals ----------
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "121426102";
+string BUILD_NUM = "121526103";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -114,6 +116,60 @@ integer gChannel = -1;
 
 integer gHealLast = 0;
 
+// ---------- shared helpers (bytecode diet: one copy, many calls) ----------
+string stampNow()
+{
+
+    string ts = llGetSubString(llGetTimestamp(), 0, 18);
+    return llDumpList2String([llGetSubString(ts, 0, 9), " ",
+        llGetSubString(ts, 11, -1)], "");
+}
+
+vector posOf(key a)
+{
+
+    return llList2Vector(llGetObjectDetails(a, [OBJECT_POS]), 0);
+}
+
+busyOff()
+{
+
+    llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
+}
+
+flushScan()
+{
+
+    if (gScanOut != "")
+    {
+        llOwnerSay(gScanOut);
+        gScanOut = "";
+    }
+}
+
+dropAgentRows(key a)
+{
+
+    integer ri = llListFindList(gRequests, [a]);
+    while (ri != -1)
+    {
+        integer row = ri - 1;
+        gRequests = llDeleteSubList(gRequests, row, row + 2);
+        ri = llListFindList(gRequests, [a]);
+    }
+}
+
+resetCensusCounters()
+{
+
+    gCensusTotal = 0;
+    gCensusLeft = 0;
+    gCensusNew = 0;
+    gCensusBots = 0;
+    gCensusWatched = 0;
+    gCensusMore = 0;
+}
+
 string memPct(integer freeBytes)
 {
 
@@ -128,11 +184,8 @@ logErr(string text)
     integer i = (integer)llLinksetDataRead(P + "errNext");
     if (i < 0 || i >= ERR_LOG_SLOTS)
         i = 0;
-    string ts = llGetSubString(llGetTimestamp(), 0, 18);
-
-    ts = llDumpList2String([llGetSubString(ts, 0, 9), " ",
-        llGetSubString(ts, 11, -1)], "");
-    llLinksetDataWrite(P + "err" + (string)i, ts + "|Registrar|" + text);
+    llLinksetDataWrite(P + "err" + (string)i,
+        stampNow() + "|Registrar|" + text);
     i = i + 1;
     if (i >= ERR_LOG_SLOTS)
         i = 0;
@@ -147,11 +200,8 @@ dbgLog(string tag, string fields)
     integer i = (integer)llLinksetDataRead(P + "rdbgNext");
     if (i < 0 || i >= DBG_SLOTS)
         i = 0;
-    string ts = llGetSubString(llGetTimestamp(), 0, 18);
-    ts = llDumpList2String([llGetSubString(ts, 0, 9), " ",
-        llGetSubString(ts, 11, -1)], "");
     llLinksetDataWrite(P + "rdbg" + (string)i,
-        ts + "|Registrar|" + tag + "|" + fields);
+        stampNow() + "|Registrar|" + tag + "|" + fields);
     i = i + 1;
     if (i >= DBG_SLOTS)
         i = 0;
@@ -342,56 +392,43 @@ string scopeLabel()
     return "region";
 }
 
+// one loop serves all three scopes: the position is fetched once per
+// candidate and the radius or parcel test rides the same pass
 list scopeAgentsFrom(list agents, integer max)
 {
 
     integer n = llGetListLength(agents);
     if (n > max)
         n = max;
-    integer i;
-
-    if (gScope == 1)
-    {
-
-        vector here = llGetPos();
-        list rad;
-        for (i = 0; i < n; i++)
-        {
-            key a = llList2Key(agents, i);
-            if (a != llGetOwner() && a != NULL_KEY)
-            {
-                vector p = llList2Vector(llGetObjectDetails(a, [OBJECT_POS]), 0);
-                if (p != ZERO_VECTOR && llVecDist(here, p) <= (float)gRange)
-                    rad += [a];
-            }
-        }
-        return rad;
-    }
-
+    vector here = llGetPos();
+    key myParcel;
     if (gScope == 2)
-    {
-        key myParcel = llList2Key(llGetParcelDetails(llGetPos(), [PARCEL_DETAILS_ID]), 0);
-        list par;
-        for (i = 0; i < n; i++)
-        {
-            key a = llList2Key(agents, i);
-            if (a != llGetOwner() && a != NULL_KEY)
-            {
-                vector p = llList2Vector(llGetObjectDetails(a, [OBJECT_POS]), 0);
-                if (p != ZERO_VECTOR &&
-                    llList2Key(llGetParcelDetails(p, [PARCEL_DETAILS_ID]), 0) == myParcel)
-                    par += [a];
-            }
-        }
-        return par;
-    }
-
+        myParcel = llList2Key(llGetParcelDetails(here, [PARCEL_DETAILS_ID]), 0);
     list out;
+    integer i;
     for (i = 0; i < n; i++)
     {
         key a = llList2Key(agents, i);
         if (a != llGetOwner() && a != NULL_KEY)
-            out += [a];
+        {
+            if (gScope == 0)
+                out += [a];
+            else
+            {
+                vector p = posOf(a);
+                if (p != ZERO_VECTOR)
+                {
+                    if (gScope == 1)
+                    {
+                        if (llVecDist(here, p) <= (float)gRange)
+                            out += [a];
+                    }
+                    else if (llList2Key(llGetParcelDetails(p,
+                        [PARCEL_DETAILS_ID]), 0) == myParcel)
+                        out += [a];
+                }
+            }
+        }
     }
     return out;
 }
@@ -409,12 +446,16 @@ askAgent(key agent, string kind)
         return;
     }
 
-// arrival-row headroom: reserve half the boot floor, then 160 B a row
+// arrival-row headroom: reserve half the boot floor, then 160 B a row.
+// The minimum is 2, never the old 8: on a thin boot a forced minimum
+// above the computed cap overcommits the reserve and collides - the
+// r102 field crash - so beyond the cap an arrival degrades to an
+// immediate partial entry instead of eating heap it does not have
     integer rowCap = (llGetFreeMemory() - gBootFree / 2) / 160;
     if (rowCap > 36)
         rowCap = 36;
-    if (rowCap < 8)
-        rowCap = 8;
+    if (rowCap < 2)
+        rowCap = 2;
     if (llGetListLength(gPending) >= rowCap * 6)
     {
         gPending += [agent, -1, "", "", kind, llGetUnixTime()];
@@ -437,7 +478,9 @@ askAgent(key agent, string kind)
             string full = llLinksetDataRead(P + "lang." + lang);
             if (full != "")
             {
-                if (llGetListLength(gLangCache) > 40)
+// 12 pairs, not 20: the cache is heap, and a wipe-and-rebuild costs
+// only ~20 B misses per code - the ceiling matters more than the depth
+                if (llGetListLength(gLangCache) > 24)
                     gLangCache = [];
                 gLangCache += [lang, full];
                 lang = full;
@@ -446,7 +489,16 @@ askAgent(key agent, string kind)
     }
     gPending += [agent, -1, "", lang, kind, llGetUnixTime()];
 
-    if (llGetListLength(gRequests) >= MAX_PENDING_REQUESTS * 3)
+// the request table is heap too (keys are 36 B each): price its cap
+// against the same half-floor reserve at ~128 B a row, so a thin boot
+// queues arrivals as partials instead of banking 30 rows of keys
+    integer reqCap = MAX_PENDING_REQUESTS;
+    integer byMem = (llGetFreeMemory() - gBootFree / 2) / 128;
+    if (reqCap > byMem)
+        reqCap = byMem;
+    if (reqCap < 2)
+        reqCap = 2;
+    if (llGetListLength(gRequests) >= reqCap * 3)
         return;
 
 // born-date cache: the date never changes, so a known person needs
@@ -478,7 +530,7 @@ sendEntry(integer idx)
     {
 
         integer dist = -1;
-        vector pos = llList2Vector(llGetObjectDetails(agent, [OBJECT_POS]), 0);
+        vector pos = posOf(agent);
         if (pos != ZERO_VECTOR)
             dist = (integer)llVecDist(llGetPos(), pos);
 
@@ -497,13 +549,9 @@ sendEntry(integer idx)
             pumpScan();
         if (gScanCount <= 0)
         {
-            if (gScanOut != "")
-            {
-                llOwnerSay(gScanOut);
-                gScanOut = "";
-            }
+            flushScan();
             gScanLines = 0;
-            llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
+            busyOff();
             resetScan();
 
         }
@@ -530,13 +578,9 @@ resetScan()
     {
 
         dbgLog("RABORT", "left=" + (string)gScanCount);
-        if (gScanOut != "")
-        {
-            llOwnerSay(gScanOut);
-            gScanOut = "";
-        }
+        flushScan();
         gScanLines = 0;
-        llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
+        busyOff();
     }
     gScanQueue = [];
     gScanNext = 0;
@@ -548,15 +592,10 @@ clearPipeline()
 {
 
     if (gCensusTotal > 0)
-        llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
+        busyOff();
     gPending = [];
     gRequests = [];
-    gCensusTotal = 0;
-    gCensusLeft = 0;
-    gCensusNew = 0;
-    gCensusBots = 0;
-    gCensusWatched = 0;
-    gCensusMore = 0;
+    resetCensusCounters();
     gCensusQueued = 0;
 }
 
@@ -763,15 +802,10 @@ sendCensus()
         (string)gCensusBots + "|" + (string)gCensusWatched + "|" +
         gCensusSrc + "|" + (string)gCensusMore + "|" + (string)capCtx +
         "|" + (string)gCensusAsked, "");
-    llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
+    busyOff();
 
     purgeCensusRows();
-    gCensusLeft = 0;
-    gCensusTotal = 0;
-    gCensusNew = 0;
-    gCensusBots = 0;
-    gCensusWatched = 0;
-    gCensusMore = 0;
+    resetCensusCounters();
     gCensusSrc = "A";
 }
 
@@ -827,7 +861,7 @@ doWatchPlus()
         key a = llList2Key(regionAgents, i);
         if (a != llGetOwner() && a != NULL_KEY)
         {
-            vector p = llList2Vector(llGetObjectDetails(a, [OBJECT_POS]), 0);
+            vector p = posOf(a);
             integer dist = 9999;
             if (p != ZERO_VECTOR)
                 dist = (integer)llVecDist(here, p);
@@ -956,7 +990,7 @@ default
 
         llMessageLinked(LINK_SET, LM_UI_CMD, "SYNC", "");
 
-        llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
+        busyOff();
         llSetTimerEvent(2);
     }
 
@@ -977,13 +1011,7 @@ default
             {
                 key sa = llList2Key(gPending, i);
 
-                integer sri = llListFindList(gRequests, [sa]);
-                while (sri != -1)
-                {
-                    integer row = sri - 1;
-                    gRequests = llDeleteSubList(gRequests, row, row + 2);
-                    sri = llListFindList(gRequests, [sa]);
-                }
+                dropAgentRows(sa);
 
                 if (gScanCount > 0 && llList2String(gPending, i + 4) == "S")
                 {
@@ -993,13 +1021,9 @@ default
                     if (gScanCount <= 0)
                     {
                         dbgLog("RABORT", "purge|listing closed");
-                        if (gScanOut != "")
-                        {
-                            llOwnerSay(gScanOut);
-                            gScanOut = "";
-                        }
+                        flushScan();
                         gScanLines = 0;
-                        llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
+                        busyOff();
                         resetScan();
                     }
                 }
@@ -1020,16 +1044,10 @@ default
             {
                 key a = llList2Key(gPending, i);
 
-                integer ri = llListFindList(gRequests, [a]);
-                if (ri != -1)
+                if (llListFindList(gRequests, [a]) != -1)
                 {
                     errData = errData + 1;
-                    while (ri != -1)
-                    {
-                        integer row = ri - 1;
-                        gRequests = llDeleteSubList(gRequests, row, row + 2);
-                        ri = llListFindList(gRequests, [a]);
-                    }
+                    dropAgentRows(a);
                 }
                 sendEntry(i);
                 gPending = llDeleteSubList(gPending, i, i + 5);
@@ -1048,13 +1066,8 @@ default
             {
 
                 purgeCensusRows();
-                gCensusLeft = 0;
-                gCensusTotal = 0;
-                gCensusNew = 0;
-                gCensusBots = 0;
-                gCensusWatched = 0;
-                gCensusMore = 0;
-                llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
+                resetCensusCounters();
+                busyOff();
             }
             else
                 sendCensus();
