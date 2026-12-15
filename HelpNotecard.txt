@@ -549,10 +549,9 @@ alone again.)
 5. The HUD is partly or fully off the screen.
    Chat the reseat command on the HUD's private channel and
    it hops back to its default seat on the right edge. The
-   channel is printed in the boot greeting (look for the
-   "reseat" hint at the end of the boot line) and in Status
-   Check. The command is the channel number, a space, then
-   the word reseat:
+   channel is printed in Status Check (Settings > Debug;
+   look for "Channel:"). The command is the channel number,
+   a space, then the word reseat:
 
    > /-1234567890 reseat
 
