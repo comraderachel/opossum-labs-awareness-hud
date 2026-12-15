@@ -7,6 +7,19 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121526106 - round 106, 2026-12-15
+
+Changed: CoreScript.lsl, DataScript.lsl
+
+- Fixed: the r105 Core hosted the manual update check and booted at
+  432 bytes free, then collided. The subsystem costs about 6 K of
+  Mono bytecode wherever it lives, so it moved to the Data Script,
+  the only one with the headroom to host it. The Core is back to its
+  r102 body and relays UPDCHK to Data on the sweep wire.
+- Note for builders: this round pairs with the round-105 Registrar
+  Script (121526105); paste Core 121526106, Data 121526106 and
+  Registrar 121526105 together. The Companion is unchanged.
+
 ## Build 121526105 - round 105, 2026-12-15
 
 Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl
