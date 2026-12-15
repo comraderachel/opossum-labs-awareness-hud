@@ -18,7 +18,7 @@ memory only. No external services, no backend, nothing leaves the object.
 
 | File | Role | Build |
 |---|---|---|
-| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 121426101 |
+| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 121426102 |
 | `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 121426096 |
 | `RegistrarScript.lsl` | Arrival lookups, List All, census, Watch+ picker, update check, self-heal | 121426099 |
 | `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 121426101 |

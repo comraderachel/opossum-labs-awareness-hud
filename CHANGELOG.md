@@ -7,6 +7,24 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121426102 - round 102, 2026-12-14
+
+Changed: CoreScript.lsl, RegistrarScript.lsl
+
+- Added: a born-date cache in linkset data, one key per avatar
+  the HUD has looked up. Born dates never change, so a known
+  person now costs no born-date ask: an arrival makes one
+  dataserver request instead of two, and a census over people
+  the HUD already knows lands instantly with everyone counted.
+  The ask budget stretches across only the genuinely new, so
+  busy-region censuses check more people. Fewer requests also
+  means less list churn, which is what drives the Registrar's
+  memory fragmentation and its self-heal resets.
+- Changed: Wipe clears the cache family in one call, and the
+  cache stops writing while the linkset-data pool is low.
+- No wording or menu changes; the census disclosure reads the
+  same, with cached people counted as checked.
+
 ## Build 121426101 - round 101, 2026-12-14
 
 Changed: CoreScript.lsl, CompanionScript.lsl, HelpNotecard.txt

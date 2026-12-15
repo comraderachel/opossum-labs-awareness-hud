@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Core Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426101).
+// (build 121426102).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -42,7 +42,7 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "121426101";
+string BUILD_NUM = "121426102";
 
 integer CDBG_SLOTS = 8;
 
@@ -754,6 +754,10 @@ doWipe()
         llLinksetDataDelete(P + "enc" + (string)ei);
     llLinksetDataDelete(P + "encNext");
     llLinksetDataDelete(P + "encdays");
+
+// the Registrar's born-date cache (SMH.bd.*) is a whole family of
+// stranger keys with no fixed names - one regex call clears them all
+    llLinksetDataDeleteFound("^SMH\\.bd\\.", "");
 
     if (llGetInventoryType(COMPANION_SCRIPT_NAME) == INVENTORY_SCRIPT)
         llResetOtherScript(COMPANION_SCRIPT_NAME);

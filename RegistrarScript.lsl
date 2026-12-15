@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Registrar Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426099).
+// (build 121426102).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -22,7 +22,7 @@
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "121426099";
+string BUILD_NUM = "121426102";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -418,10 +418,9 @@ askAgent(key agent, string kind)
     if (llGetListLength(gPending) >= rowCap * 6)
     {
         gPending += [agent, -1, "", "", kind, llGetUnixTime()];
-        sendEntry(llGetListLength(gPending) - 6);
-        integer oi = findAgentIndex(gPending, agent);
-        if (oi != -1)
-            gPending = llDeleteSubList(gPending, oi, oi + 5);
+        integer ni = llGetListLength(gPending) - 6;
+        sendEntry(ni);
+        gPending = llDeleteSubList(gPending, ni, ni + 5);
         return;
     }
 
@@ -450,7 +449,18 @@ askAgent(key agent, string kind)
     if (llGetListLength(gRequests) >= MAX_PENDING_REQUESTS * 3)
         return;
 
-    gRequests += [llRequestAgentData(agent, DATA_BORN), agent, "B"];
+// born-date cache: the date never changes, so a known person needs
+// only the payment ask - half the requests, half the heap churn
+    integer ni = llGetListLength(gPending) - 6;
+    string bd = llLinksetDataRead(P + "bd." + (string)agent);
+    if (bd != "")
+    {
+        gPending = llListReplaceList(gPending,
+            [calculateAgeFromBornDate(bd)], ni + 1, ni + 1);
+        checkPending(ni);
+    }
+    else
+        gRequests += [llRequestAgentData(agent, DATA_BORN), agent, "B"];
     gRequests += [llRequestAgentData(agent, DATA_PAYINFO), agent, "P"];
 }
 
@@ -699,19 +709,47 @@ startCensus(list agents, string src)
         (gCensusTotal + cw) * 102 - gBootFree / 5) / 260;
     if (ask > budget)
         ask = budget;
-    if (ask <= 0)
+    if (ask < 0)
+        ask = 0;
+
+// born-date cache: a cached person is counted from the cache with no
+// ask, so only the uncached cost requests - a census over people the
+// HUD already knows lands instantly, and the ask budget stretches
+// across only the genuinely new
+    integer checked = 0;
+    integer issued = 0;
+    for (i = 0; i < gCensusTotal; i++)
+    {
+        key ca = llList2Key(agents, i);
+        string bd = llLinksetDataRead(P + "bd." + (string)ca);
+        if (bd != "")
+        {
+            if (calculateAgeFromBornDate(bd) < 7)
+                gCensusNew++;
+            checked++;
+        }
+        else if (issued < ask)
+        {
+            gRequests += [llRequestAgentData(ca, DATA_BORN), ca, "X"];
+            issued++;
+            checked++;
+        }
+    }
+    gCensusAsked = checked;
+    if (checked == 0)
     {
         gCensusNew = -1;
         gCensusAsked = 0;
         sendCensus();
         return;
     }
-    gCensusAsked = ask;
-    gCensusLeft = ask;
+    if (issued == 0)
+    {
+        sendCensus();
+        return;
+    }
+    gCensusLeft = issued;
     gCensusDeadline = llGetUnixTime() + PENDING_TIMEOUT;
-    for (i = 0; i < ask; i++)
-        gRequests += [llRequestAgentData(llList2Key(agents, i), DATA_BORN),
-            llList2Key(agents, i), "X"];
 }
 
 sendCensus()
@@ -1106,6 +1144,9 @@ default
         if (kind == "X")
         {
 
+// census asks fill the same born-date cache
+            if (llLinksetDataAvailable() > 90000)
+                llLinksetDataWrite(P + "bd." + (string)agent, data);
             if (gCensusTotal > 0 && gCensusLeft > 0)
             {
                 if (calculateAgeFromBornDate(data) < 7)
@@ -1122,8 +1163,15 @@ default
             return;
 
         if (kind == "B")
+        {
             gPending = llListReplaceList(gPending,
                 [calculateAgeFromBornDate(data)], idx + 1, idx + 1);
+
+// born dates never change: keep it for the next lookup or census
+// (pool-bounded here, the family cleared by Wipe)
+            if (llLinksetDataAvailable() > 90000)
+                llLinksetDataWrite(P + "bd." + (string)agent, data);
+        }
         else
             gPending = llListReplaceList(gPending, [data], idx + 2, idx + 2);
         checkPending(idx);
