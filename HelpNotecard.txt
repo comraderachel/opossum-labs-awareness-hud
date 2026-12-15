@@ -174,12 +174,13 @@ Encounters: shows how long the encounter history is kept -
 Debug: opens the diagnostics submenu:
   Status Check: a troubleshooting report with the HUD
   version, your current settings, the private chat channel,
-  the linkset-data space, and one memory line for each of
-  the four scripts, each as "N free (P% used) | Build:
-  121426096". Each script carries its own build number,
-  and a current release often mixes them - four different
-  numbers is normal. Settings > Update is the check that
-  says whether your scripts match the current release.
+  the reseat channel, the linkset-data space, and one
+  memory line for each of the four scripts, each as
+  "N free (P% used) | Build: 121426096". Each script
+  carries its own build number, and a current release
+  often mixes them - four different numbers is normal.
+  Settings > Update is the check that says whether your
+  scripts match the current release.
   The
   four memory lines can appear in any order - but a script
   that has halted shows NO line at all, and that gap is
@@ -550,7 +551,7 @@ alone again.)
    Chat the reseat command on the HUD's private channel and
    it hops back to its default seat on the right edge. The
    channel is printed in Status Check (Settings > Debug;
-   look for "Channel:"). The command is the channel number,
+   look for "Reseat:"). The command is the channel number,
    a space, then the word reseat:
 
    > /-1234567890 reseat

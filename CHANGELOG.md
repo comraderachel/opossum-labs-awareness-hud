@@ -7,6 +7,22 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121426101 - round 101, 2026-12-14
+
+Changed: CoreScript.lsl, CompanionScript.lsl, HelpNotecard.txt
+
+- Fixed: after round 100 removed the boot reseat hint, the
+  notecard pointed at Status Check's Channel line for the
+  reseat command - but that line is the per-boot random menu
+  channel, not the owner-stable channel the reseat listener
+  actually uses, so the documented command would fail
+  silently. The Core now publishes the reseat channel to
+  linkset data at boot and Status Check prints it as a
+  Reseat field; the notecard's troubleshooting item and the
+  README's quick start now point at that field.
+- No other behavior change. Detection, menus and memory
+  guards are untouched.
+
 ## Build 121426100 - round 100, 2026-12-14
 
 Changed: CoreScript.lsl, HelpNotecard.txt

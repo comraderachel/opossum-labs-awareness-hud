@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Core Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426100).
+// (build 121426101).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -42,7 +42,7 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "121426100";
+string BUILD_NUM = "121426101";
 
 integer CDBG_SLOTS = 8;
 
@@ -863,6 +863,11 @@ default
         applyDefaultPlacement(FALSE);
         llListen(reseatChannel(), "", llGetOwner(), "");
 
+// publish the reseat channel for Status Check: the r100 wording
+// pointed at the Channel line, but that is the per-boot menu
+// channel, not the owner-stable reseat channel the listener uses
+        llLinksetDataWrite(P + "resetchan", (string)reseatChannel());
+
         llMessageLinked(LINK_SET, LM_LANG_ASK, "ping", "");
         llMessageLinked(LINK_SET, LM_DATA_ASK, "ping", "");
 
@@ -876,7 +881,8 @@ default
         llOwnerSay("Opossum Labs Awareness HUD v" + HUD_VERSION + " ready. " + statusLine());
 
 // no reseat hint at boot: the notecard's troubleshooting section
-// documents the command, and Status Check prints the channel
+// documents the command, and Status Check prints the reseat
+// channel from the resetchan key published at boot below
     }
 
 // re-rezzed: same boot path

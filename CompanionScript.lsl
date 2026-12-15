@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426099).
+// (build 121426101).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -33,7 +33,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "121426099";
+string BUILD_NUM = "121426101";
 
 string HUD_VERSION = "1.1";
 
@@ -1046,9 +1046,16 @@ default
         if (msg == "Status Check")
         {
 
+// reseat channel from the Core; absent on a pre-r101 Core, so
+// the field is skipped rather than printed empty
+            string rc = llLinksetDataRead(P + "resetchan");
+            string rline = "";
+            if (rc != "")
+                rline = " | Reseat: " + rc;
             llOwnerSay("Opossum Labs Awareness HUD v" + HUD_VERSION +
                 " | " + uiStatus() +
                 " | Channel: " + (string)gChannel +
+                rline +
                 " | LinksetData: " + lsdPct(llLinksetDataAvailable()));
 
             integer en = (integer)llLinksetDataRead(P + "errNext");
