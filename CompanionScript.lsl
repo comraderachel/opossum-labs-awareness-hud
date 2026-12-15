@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426097).
+// (build 121426098).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -33,7 +33,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "121426097";
+string BUILD_NUM = "121426098";
 
 string HUD_VERSION = "1.1";
 
@@ -418,21 +418,21 @@ handleSay(string str, key id)
 
         string code = llList2String(f, 1);
         if (code == "MEMPAUSE")
-            llOwnerSay("Low script memory in this region - arrival and watch alerts are paused so the HUD does not crash. They come back on their own as the region quiets down. Menus still work; Settings > Debug > Status Check shows the memory numbers.");
+            llOwnerSay("Low memory - alerts are paused so the HUD does not crash, and come back as the region quiets. Status Check (Settings > Debug) shows the numbers.");
         else if (code == "BUSY")
         {
 
             if (llGetListLength(f) > 4 && llList2String(f, 4) == "1")
-                llOwnerSay("Very busy region (" + llList2String(f, 2) + " avatars) - tracking the first " + llList2String(f, 3) + " only, to protect memory.");
+                llOwnerSay("Very busy region (" + llList2String(f, 2) + " avatars) - tracking the first " + llList2String(f, 3) + " only.");
             else
-                llOwnerSay("Low script memory - tracking the first " + llList2String(f, 3) + " of " + llList2String(f, 2) + " avatars for now. Tracking widens again on its own as memory recovers.");
+                llOwnerSay("Low script memory - tracking the first " + llList2String(f, 3) + " of " + llList2String(f, 2) + " for now. Widens again as memory recovers.");
         }
         else if (code == "SCANBUSY")
-            llOwnerSay("A scan is already running - please wait.");
+            llOwnerSay("A scan is already running.");
 
         else if (code == "SCANMEM")
 
-            llOwnerSay("Too little free memory to list people safely here - Summary still works for a quick count.");
+            llOwnerSay("Too little memory to list people here - Summary still works.");
         else if (code == "SCANEMPTY")
             llOwnerSay("No avatars currently in " + llList2String(f, 2) + ".");
 
@@ -446,8 +446,7 @@ handleSay(string str, key id)
                 llOwnerSay("Update check: your HUD matches the current " +
                     "GitHub release - you are up to date.");
             else if (u == "BUSY")
-                llOwnerSay("An update check is already running - watch " +
-                    "for its result.");
+                llOwnerSay("An update check is already running.");
             else if (u == "ERR")
                 llOwnerSay("Update check: GitHub did not answer (status " +
                     llList2String(f, 3) + ") - try again later.");
@@ -483,7 +482,7 @@ handleSay(string str, key id)
                     llOwnerSay("Update check: " + (string)n +
                         " script(s) differ from the current GitHub release: " + t + ".");
                     llOwnerSay("To update, edit the HUD, open the Contents " +
-                        "tab, open each script and paste the new code from " +
+                        "tab, paste the new code from " +
                         "github.com/comraderachel/opossum-labs-awareness-hud, " +
                         "or use marketplace redelivery.");
                 }
@@ -494,7 +493,7 @@ handleSay(string str, key id)
 
             llOwnerSay("Scanning was paused for " +
                 gapText((integer)llList2String(f, 2)) +
-                " - usually a parcel with scripts disabled (the HUD cannot run there) or a sim too busy to run it. Scanning has resumed.");
+                " - scripts disabled on the parcel, or a sim too busy. Scanning has resumed.");
         }
         else if (code == "GAP")
         {
@@ -502,7 +501,7 @@ handleSay(string str, key id)
             llOwnerSay("Detection made no pass for " +
                 gapText((integer)llList2String(f, 2)) +
                 ", ending " + sltFromUnix((integer)llList2String(f, 3)) +
-                " SLT - the HUD was frozen, detached or logged out.");
+                " SLT - frozen, detached or logged out.");
         }
     }
 }
@@ -575,10 +574,9 @@ showDebugMenu()
         dl = "ON";
     llDialog(llGetOwner(),
         "Diagnostics\nDebug Log: " + dl + "\n\n" +
-        "Status Check - the full report: version,\n" +
-        "settings, channel, linkset-data space, one\n" +
-        "memory line per script, recent errors and\n" +
-        "freeze notes.\n\n" +
+        "Status Check - version, settings, channel,\n" +
+        "linkset-data space, memory per script,\n" +
+        "recent errors and freeze notes.\n\n" +
         "Debug Log - record boot numbers, memory\n" +
         "snapshots and valve events to a ring.\n" +
         "Dump Log - print the story, oldest first.",
@@ -632,9 +630,9 @@ showAreaMenu()
     gMode = 0;
     gMenu = 2;
     llDialog(llGetOwner(),
-        "Where do you want to watch?\nCurrently: " + scopeLabel() +
+        "Where should it watch?\nCurrently: " + scopeLabel() +
         "\n\nParcel - the parcel you are standing on" +
-        "\nRegion - the whole region (very busy areas: first ~20 only)" +
+        "\nRegion - the whole region (busy areas: first ~20)" +
         "\nRadius - a sphere around YOU that travels with you",
         ["Parcel", "Region", "Radius",
          "Back"],
@@ -647,8 +645,8 @@ showRadiusMenu()
     gMode = 0;
     gMenu = 5;
     llDialog(llGetOwner(),
-        "Radius size (sphere around you)\nCurrently: " + (string)gRange + "m" +
-        "\n\nPick a size, or Custom for a pop-up box:",
+        "Radius size\nCurrently: " + (string)gRange + "m" +
+        "\n\nPick a size, or Custom:",
         ["10m", "25m", "50m",
          "100m", "Custom", "Back"],
         gChannel);
@@ -663,15 +661,15 @@ showWelcomeMenu()
     gModeExpiry = llGetUnixTime() + MENU_TIMEOUT;
     llDialog(llGetOwner(),
         "Welcome to your Opossum Labs Awareness HUD v" + HUD_VERSION + "!\n\n" +
-        "It quietly tells you when someone enters where you are " +
-        "watching - with their account age, payment status and " +
-        "viewer language. Nobody nearby sees or hears any of it.\n\n" +
+        "It tells you when someone enters where you are " +
+        "watching - their account age, payment status and " +
+        "language. Only you see it.\n\n" +
         "To start, WHERE should it watch?\n" +
-        "Parcel - the parcel you are standing on (suggested)\n" +
-        "Region - the whole region (very busy areas: first ~20 only)\n" +
-        "Radius - a sphere around you (pick a size next)\n\n" +
-        "You can change this later in Settings > Area. " +
-        "Click Ignore to keep the defaults.",
+        "Parcel - where you are standing (suggested)\n" +
+        "Region - the whole region (busy areas: first ~20)\n" +
+        "Radius - a sphere around you (pick next)\n\n" +
+        "Change it later in Settings > Area. " +
+        "Ignore keeps the defaults.",
         ["Parcel", "Region", "Radius"],
         gChannel);
 }
@@ -681,7 +679,7 @@ finishSetup()
 
     gWelcome = FALSE;
     gMenu = 0;
-    llOwnerSay("Setup complete. Click the Menu button for watch lists and settings; the Help button has the full guide.");
+    llOwnerSay("Setup complete. Menu button: watch lists and settings; Help button: the full guide.");
 }
 
 showAddMenu()
@@ -849,7 +847,7 @@ default
             {
                 gCoreWatch = TRUE;
                 llSetTimerEvent(0.5);
-                llOwnerSay("The Core Script is not responding - take the HUD off and wear it again to fix it.");
+                llOwnerSay("Core Script not responding - re-wear the HUD to fix it.");
                 watchRing("corewatch: corehb stale " +
                     (string)(now - cb) + "s");
             }
@@ -935,7 +933,7 @@ default
 
             if (gMenu == 3)
                 llDialog(llGetOwner(),
-                    "The Registrar Script did not answer.\nManual Add still works with an avatar key.",
+                    "Registrar did not answer.\nManual Add still works with a key.",
                     ["Manual Add", "Back"], gChannel);
         }
     }
@@ -1003,7 +1001,7 @@ default
             gMode = 1;
             gModeExpiry = llGetUnixTime() + MENU_TIMEOUT;
             llTextBox(llGetOwner(),
-                "Paste the avatar key (UUID) you want to watch, then click Submit:",
+                "Paste the avatar key (UUID) to watch, then Submit:",
                 gChannel);
             return;
         }
@@ -1083,8 +1081,7 @@ default
             {
                 llLinksetDataWrite(P + "dlog", "1");
                 llOwnerSay("Debug Log ON - boot numbers, memory " +
-                    "snapshots and valve events are recorded. " +
-                    "Diagnostics > Dump Log prints the story.");
+                    "snapshots and valve events are recorded.");
             }
             showDebugMenu();
             return;
@@ -1157,7 +1154,7 @@ default
             gMode = 2;
             gModeExpiry = llGetUnixTime() + MENU_TIMEOUT;
             llTextBox(llGetOwner(),
-                "Type the radius in meters (5-256), then click Submit:",
+                "Radius in meters (5-256), then Submit:",
                 gChannel);
             return;
         }
@@ -1238,7 +1235,7 @@ default
                     llOwnerSay("Debug: Core made no pass for " +
                         gapText((integer)llList2String(gf, 0)) +
                         ", ending " + sltFromUnix((integer)llList2String(gf, 1)) +
-                        " SLT - the HUD was frozen, detached or logged out.");
+                        " SLT - frozen, detached or logged out.");
                 }
             }
 
@@ -1253,7 +1250,7 @@ default
                             llList2String(sf, 0) + " time(s) while worn, longest " +
                             llList2String(sf, 1) + "s, last at " +
                             sltFromUnix(llList2Integer(sf, 2)) +
-                            " SLT - the short-freeze pattern (Trace shows them live).");
+                            " SLT - short freezes (Trace shows them live).");
                 }
             }
             return;

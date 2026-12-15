@@ -382,9 +382,8 @@ which fixes nearly all of these.)
 or particle spam, physics, or sim trouble. A "Region speed
 recovered" line follows when it clears up.)
 
-> Scanning was paused for 10m - usually a parcel with
-> scripts disabled (the HUD cannot run there) or a sim too
-> busy to run it. Scanning has resumed.
+> Scanning was paused for 10m - scripts disabled on
+> the parcel, or a sim too busy. Scanning has resumed.
 (Explains a silent stretch AFTER the fact. Some parcels have
 scripts disabled: while you stand there, Second Life stops
 every script in the HUD, so it cannot speak up until you
@@ -446,7 +445,7 @@ flagged as scripted agents, how many are new accounts, and how
 many are on your watch list. In very busy areas the HUD tracks
 only the first few dozen people - the number adapts to free
 memory - and you see that note ONCE when you arrive ("Very busy
-region - detection tracking the first N"), not repeatedly.
+region - tracking the first N only"), not repeatedly.
 Summary and List All remind you of the cap on demand whenever
 it is in effect. Your watch list is always checked against
 everyone in the region, no matter how busy it is. You only hear
@@ -457,9 +456,9 @@ ever gets stuck, the blink stops by itself after 3 minutes.)
 If script memory runs very low in a busy region, arrival and
 watch alerts pause (one line tells you so) and come back on
 their own as the region quiets down - the pause protects the
-HUD from crashing. The summary keeps working for a quick
-count. Settings > Debug > Status Check shows the
-live memory numbers.
+HUD from crashing. Menus still work while alerts are paused,
+and the summary keeps working for a quick count.
+Settings > Debug > Status Check shows the live memory numbers.
 
 Some parcels have SCRIPTS DISABLED (welcome areas, infohubs,
 and some public sandboxes are set up that way). Second Life

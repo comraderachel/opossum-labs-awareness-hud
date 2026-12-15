@@ -21,7 +21,7 @@ memory only. No external services, no backend, nothing leaves the object.
 | `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 121426097 |
 | `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 121426096 |
 | `RegistrarScript.lsl` | Arrival lookups, List All, census, Watch+ picker, update check, self-heal | 121426096 |
-| `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 121426097 |
+| `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 121426098 |
 | `HelpNotecard.txt` | In-world help notecard | v1.1 |
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid

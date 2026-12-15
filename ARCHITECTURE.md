@@ -2,7 +2,7 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 97 (build 121426097), Data 96 (121426096), Registrar 96 (121426096), Companion 97 (121426097), all v1.1.
+Current rounds: Core 97 (build 121426097), Data 96 (121426096), Registrar 96 (121426096), Companion 98 (121426098), all v1.1.
 
 ## The Big Picture
 
@@ -161,7 +161,7 @@ stateDiagram-v2
 
 Self-heal gates: no scan wave (`gScanCount`), no census (`gCensusLeft`), no buffered listing lines (`gScanLines`), no pick dialog (`gPickKeys`), no pending rows (`gPending`). The pick expiry is what reopens the last gate after a dismissed dialog. The 600 s rate-limit timestamp lives in `SMH.rheal` because a plain global re-arms on every reset - the r94 field log caught looped resets 2 s apart despite the r91 limit.
 
-## Companion Script (r97) - menus, dialogs, the text valve
+## Companion Script (r98) - menus, dialogs, the text valve
 
 Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, the welcome flow, the encounter log, the update verdicts, and the self-heals. The welcome dialog expires after 60 seconds: an ignored welcome no longer blocks the self-heal gate.
 
