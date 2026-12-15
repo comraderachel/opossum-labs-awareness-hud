@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426098).
+// (build 121426099).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -33,7 +33,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "121426098";
+string BUILD_NUM = "121426099";
 
 string HUD_VERSION = "1.1";
 
@@ -383,6 +383,10 @@ handleSay(string str, key id)
         string newT = llList2String(f, 3);
         if (newT == "-1")
             newT = "not counted (low script memory)";
+        else if (llList2Integer(f, 9) > 0 &&
+            llList2Integer(f, 9) < llList2Integer(f, 2))
+            newT = newT + " (only " + llList2String(f, 9) +
+                " of " + llList2String(f, 2) + " checked)";
 
         string extra = "";
         integer more = llList2Integer(f, 7);
