@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Registrar Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426096).
+// (build 121426099).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -22,7 +22,7 @@
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "121426096";
+string BUILD_NUM = "121426099";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -98,6 +98,8 @@ integer gCensusNew;
 integer gCensusBots;
 integer gCensusWatched;
 integer gCensusDeadline;
+integer gCensusAsked;
+integer gCensusQueued;
 integer gCensusMore;
 
 string gCensusSrc = "A";
@@ -545,6 +547,7 @@ clearPipeline()
     gCensusBots = 0;
     gCensusWatched = 0;
     gCensusMore = 0;
+    gCensusQueued = 0;
 }
 
 purgeCensusRows()
@@ -653,6 +656,7 @@ startCensus(list agents, string src)
     integer tot = llGetListLength(agents);
 
     gCensusNew = 0;
+    gCensusAsked = 0;
     gCensusBots = 0;
     gCensusWatched = 0;
     gCensusSrc = src;
@@ -698,9 +702,11 @@ startCensus(list agents, string src)
     if (ask <= 0)
     {
         gCensusNew = -1;
+        gCensusAsked = 0;
         sendCensus();
         return;
     }
+    gCensusAsked = ask;
     gCensusLeft = ask;
     gCensusDeadline = llGetUnixTime() + PENDING_TIMEOUT;
     for (i = 0; i < ask; i++)
@@ -717,7 +723,8 @@ sendCensus()
     llMessageLinked(LINK_SET, LM_SAY, "C|" + scopeLabel() + "|" +
         (string)gCensusTotal + "|" + (string)gCensusNew + "|" +
         (string)gCensusBots + "|" + (string)gCensusWatched + "|" +
-        gCensusSrc + "|" + (string)gCensusMore + "|" + (string)capCtx, "");
+        gCensusSrc + "|" + (string)gCensusMore + "|" + (string)capCtx +
+        "|" + (string)gCensusAsked, "");
     llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
 
     purgeCensusRows();
@@ -1015,6 +1022,24 @@ default
                 sendCensus();
         }
 
+// the parked adopt census: start it once the pipeline is free
+// (never mid-scan, and a manual Summary supersedes it). The
+// 30 s deadline runs it anyway rather than starve it - the
+// census guards still protect a loaded heap
+        if (gCensusQueued != 0)
+        {
+            if (gCensusLeft > 0)
+                gCensusQueued = 0;
+            else if (gScanCount == 0 &&
+                (llGetListLength(gPending) == 0 ||
+                 now >= gCensusQueued))
+            {
+                gCensusQueued = 0;
+                startCensus(scopeAgentsFrom(llGetAgentList(
+                    AGENT_LIST_REGION, []), CENSUS_LIST_CAP), "A");
+            }
+        }
+
 // pick-dialog expiry: a dismissed dialog must not wedge the gate
         if (gPickDue != 0 && now >= gPickDue)
         {
@@ -1050,7 +1075,7 @@ default
 // caught looped resets 2 s apart despite this limit. Boot reads the
 // stamp back, so the limit holds across the reset it gates.
         if (llGetFreeMemory() * 2 < gBootFree && gScanCount == 0 &&
-            gCensusLeft == 0 && gScanLines == 0 &&
+            gCensusLeft == 0 && gCensusQueued == 0 && gScanLines == 0 &&
             llGetListLength(gPickKeys) == 0 &&
             llGetListLength(gPending) == 0 &&
             now - gHealLast >= 600)
@@ -1129,6 +1154,15 @@ default
             else if (llGetSubString(str, 0, 6) == "CENSUS|")
             {
 
+// post-wipe adopt census: the arrival burst is still in the
+// pipeline, and the census guards would price a loaded heap -
+// the r98 field log counted 4 of 11 with new accounts refused.
+// Park it; the timer starts it once the pipeline drains
+                if (llGetListLength(gPending) > 0 || gScanCount > 0)
+                {
+                    gCensusQueued = llGetUnixTime() + 30;
+                    return;
+                }
                 startCensus(scopeAgentsFrom(llGetAgentList(
                     AGENT_LIST_REGION, []), CENSUS_LIST_CAP), "A");
             }

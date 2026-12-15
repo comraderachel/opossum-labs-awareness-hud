@@ -447,7 +447,10 @@ only the first few dozen people - the number adapts to free
 memory - and you see that note ONCE when you arrive ("Very busy
 region - tracking the first N only"), not repeatedly.
 Summary and List All remind you of the cap on demand whenever
-it is in effect. Your watch list is always checked against
+it is in effect. Under memory pressure the New accounts count
+may read "N (only M of T checked)" - the HUD says so when it
+could only look up some of the people, so the number stays
+honest. Your watch list is always checked against
 everyone in the region, no matter how busy it is. You only hear
 full details about people who arrive AFTER you do. (While the
 summary is being prepared, the power button blinks; if a fetch

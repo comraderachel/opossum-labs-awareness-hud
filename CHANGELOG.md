@@ -7,6 +7,25 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121426099 - round 99, 2026-12-14
+
+Changed: RegistrarScript.lsl, CompanionScript.lsl, HelpNotecard.txt
+
+- Fixed: the post-wipe adopt census ran while the arrival burst was
+  still in the pipeline, so its memory guards priced a loaded heap -
+  a field log in an 11-avatar parcel counted 4 of 11 with "and 7
+  more (low memory)" and new accounts "not counted". The census now
+  parks until the arrival pipeline drains (never mid-listing; a 30
+  second deadline runs it anyway rather than starve it) and the
+  timer starts it on a clean heap, where the boot-relative guards
+  can count everyone.
+- Fixed: a partial new-account check now says so. The census can
+  only afford born-date asks for some of the people in a busy
+  region, and the summary used to report that partial count as if
+  everyone was checked. The summary now reads "N (only M of T
+  checked)" when the check was partial, the notecard documents it,
+  and a manual Summary supersedes a parked adopt census.
+
 ## Build 121426098 - round 98, 2026-12-14
 
 Changed: CompanionScript.lsl, HelpNotecard.txt
