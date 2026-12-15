@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Data Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121526105).
+// (build 121526106).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -14,7 +14,9 @@
 // region against what it already knows and hands every account
 // lookup to the Registrar. It never touches the dataserver. It also
 // owns the Watch+ picker: the nearest-people dialog, Manual Add, and
-// the paste-a-key box (moved from the Registrar in r105).
+// the paste-a-key box (moved from the Registrar in r105). It also
+// runs the manual update check - moved here in r106 after the check
+// left the Core booting at 432 bytes free.
 
 // ---------- constants and globals ----------
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
@@ -32,7 +34,7 @@ integer LM_MEM_ASK = 19036;
 integer LM_MEM_TELL = 19037;
 
 string P = "SMH.";
-string BUILD_NUM = "121526105";
+string BUILD_NUM = "121526106";
 
 integer ERR_LOG_SLOTS = 10;
 
@@ -130,6 +132,17 @@ integer gPickDue = 0;
 integer PICK_LINGER = 120;
 
 integer gChannel = -1;
+
+string gUpdReq = "";
+
+integer gUpdAt = 0;
+
+string gUpdHud;
+
+string gUpdBody = "";
+
+integer gUpdNeed = 0;
+
 integer gHb = 0;
 
 integer gSweepSec;
@@ -708,6 +721,79 @@ doWatchPlus()
         buttons, gChannel);
 }
 
+// Settings > Update: fetch the repo VERSION file and compare builds.
+// Moved from the Registrar in r105 and briefly hosted in the Core,
+// which booted at 432 bytes free under it (r105 field log): the
+// check costs about 6 K of Mono bytecode no matter where it lives,
+// so it belongs on this script, the only one with headroom to
+// spare. The busy handle is a STRING with "" for idle: an unassigned
+// key global does not read as NULL_KEY at boot, which made the very
+// first click answer BUSY forever (r92 field find). This script
+// seeds its own entry and COUNTS the other three TELLs, and the
+// compare waits for them: a dropped TELL once compared empty and the
+// missing script silently vanished from the verdict (r93).
+startUpdateCheck()
+{
+    if (gUpdReq != "")
+    {
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BUSY", "");
+        return;
+    }
+    gUpdHud = "Data Script=" + BUILD_NUM;
+    gUpdBody = "";
+    llMessageLinked(LINK_SET, LM_MEM_ASK, "", "");
+    gUpdNeed = 3;
+    key rq = llHTTPRequest(
+        "https://raw.githubusercontent.com/comraderachel/opossum-labs-awareness-hud/main/VERSION",
+        [HTTP_METHOD, "GET", HTTP_BODY_MAXLENGTH, 2048], "");
+    if (rq == NULL_KEY)
+    {
+        gUpdNeed = 0;
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|ERR|0", "");
+        return;
+    }
+    gUpdReq = (string)rq;
+    gUpdAt = llGetUnixTime();
+}
+
+// compare the fetched repo builds against the collected TELLs; a
+// script whose TELL never arrived compares empty and the verdict
+// renders it as not running
+finishUpdateCheck(string body)
+{
+    gUpdBody = "";
+    gUpdNeed = 0;
+    string behind = "";
+    list lines = llParseString2List(body, ["\n"], []);
+    integer i;
+    for (i = 0; i < llGetListLength(lines); i++)
+    {
+        string ln = llStringTrim(llList2String(lines, i), STRING_TRIM);
+        integer eq = llSubStringIndex(ln, "=");
+        if (eq > 0)
+        {
+            string nm = llStringTrim(llGetSubString(ln, 0, eq - 1), STRING_TRIM);
+            string rb = llStringTrim(llGetSubString(ln, eq + 1, -1), STRING_TRIM);
+            string mine = "";
+            integer p = llSubStringIndex(gUpdHud, nm + "=");
+            if (p >= 0)
+            {
+                string rest = llGetSubString(gUpdHud + "|",
+                    p + llStringLength(nm) + 1, -1);
+                integer e = llSubStringIndex(rest, "|");
+                if (e > 0)
+                    mine = llGetSubString(rest, 0, e - 1);
+            }
+            if (mine != rb)
+                behind += nm + "=" + mine + "=" + rb + "|";
+        }
+    }
+    if (behind == "")
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|OK", "");
+    else
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BEHIND|" + behind, "");
+}
+
 // ---------- events ----------
 default
 {
@@ -860,6 +946,23 @@ default
             }
         }
 
+// update-check expiry: a dropped reply must not wedge BUSY forever
+        if (gUpdReq != "" && now - gUpdAt > 90)
+        {
+            logErr("update check never answered - busy state cleared");
+            gUpdReq = "";
+            gUpdNeed = 0;
+            gUpdBody = "";
+        }
+
+// a parked check whose TELLs never came: compare with what is there
+        if (gUpdBody != "" && now - gUpdAt > 10)
+        {
+            logErr("update check waited for " + (string)gUpdNeed +
+                " missing memory tell(s) - compared anyway");
+            finishUpdateCheck(gUpdBody);
+        }
+
 // pick-dialog expiry: a dismissed dialog must not hold stale keys
         if (gPickDue != 0 && llGetUnixTime() >= gPickDue)
         {
@@ -953,6 +1056,26 @@ default
                 rebaseData();
             else if (str == "NEAR")
                 doWatchPlus();
+            else if (str == "UPDCHK")
+                startUpdateCheck();
+            return;
+        }
+
+        if (num == LM_MEM_TELL)
+        {
+            if (gUpdNeed <= 0)
+                return;
+            list mf = llParseString2List(str, ["|"], []);
+// this script's own TELL is a round-trip on its own broadcast; the
+// seeded entry already carries it - count only the other three
+            if (llList2String(mf, 0) == "Data Script")
+                return;
+            if (gUpdHud != "")
+                gUpdHud += "|";
+            gUpdHud += llList2String(mf, 0) + "=" + llList2String(mf, 2);
+            gUpdNeed = gUpdNeed - 1;
+            if (gUpdNeed == 0 && gUpdBody != "")
+                finishUpdateCheck(gUpdBody);
             return;
         }
 
@@ -995,5 +1118,27 @@ default
             }
             return;
         }
+    }
+
+// the update check reply: compare once every TELL has been counted
+    http_response(key id, integer status, list meta, string body)
+    {
+        if (gUpdReq == "" || (string)id != gUpdReq)
+            return;
+        gUpdReq = "";
+        if (status != 200)
+        {
+            gUpdNeed = 0;
+            llMessageLinked(LINK_SET, LM_SAY,
+                "N|UPD|ERR|" + (string)status, "");
+            return;
+        }
+        if (gUpdNeed > 0)
+        {
+// a TELL was dropped: park the body, the timer finishes at +10 s
+            gUpdBody = body;
+            return;
+        }
+        finishUpdateCheck(body);
     }
 }
