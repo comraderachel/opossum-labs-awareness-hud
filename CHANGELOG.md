@@ -7,6 +7,21 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121426100 - round 100, 2026-12-14
+
+Changed: CoreScript.lsl, HelpNotecard.txt
+
+- Removed: the reseat hint from the Core's boot greeting, at
+  Rachel's order. The help notecard's troubleshooting section
+  already documents the command, and Status Check prints the
+  channel, so the boot message no longer repeats it. The reseat
+  listener, the reseat chat command, and the Status Check channel
+  line are unchanged. This also fixed a stray line break that
+  split the sentence mid-word in the README's quick start.
+- Changed: the notecard's troubleshooting item 5 now points to
+  Status Check for the channel instead of the boot greeting.
+  No other behavior change.
+
 ## Build 121426099 - round 99, 2026-12-14
 
 Changed: RegistrarScript.lsl, CompanionScript.lsl, HelpNotecard.txt

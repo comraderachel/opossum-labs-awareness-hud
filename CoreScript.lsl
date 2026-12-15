@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Core Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426097).
+// (build 121426100).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -42,7 +42,7 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "121426097";
+string BUILD_NUM = "121426100";
 
 integer CDBG_SLOTS = 8;
 
@@ -875,8 +875,8 @@ default
 
         llOwnerSay("Opossum Labs Awareness HUD v" + HUD_VERSION + " ready. " + statusLine());
 
-        llOwnerSay("If the HUD ever sits off-screen: type /" +
-            (string)reseatChannel() + " reseat to bring it back.");
+// no reseat hint at boot: the notecard's troubleshooting section
+// documents the command, and Status Check prints the channel
     }
 
 // re-rezzed: same boot path

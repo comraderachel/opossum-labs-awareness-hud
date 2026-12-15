@@ -18,7 +18,7 @@ memory only. No external services, no backend, nothing leaves the object.
 
 | File | Role | Build |
 |---|---|---|
-| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 121426097 |
+| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 121426100 |
 | `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 121426096 |
 | `RegistrarScript.lsl` | Arrival lookups, List All, census, Watch+ picker, update check, self-heal | 121426099 |
 | `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 121426099 |
@@ -121,9 +121,9 @@ and prim count are all yours.
    On its first wear it seats itself on screen (designed and tested
    on the top right; other HUD positions get a sensible seat too).
    After that you can drag it anywhere and it stays where you put it.
-   The boot message prints a 
-reseat command that brings it back if it
-   ever ends up off screen.
+   If it ever ends up off screen, the help notecard's troubleshooting
+   section documents the reseat command that brings it back; Status
+   Check prints the channel.
 7. Press the Menu Button and run Status Check: it prints all four
    build numbers, which should match the builds table above.
 
