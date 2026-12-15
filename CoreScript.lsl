@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Core Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426102).
+// (build 121526105).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -11,8 +11,9 @@
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script owns the settings, the watch list, the panel buttons,
-// the power light, persistence, and the failure sweep over the
-// other three scripts. It also owns the language name map and
+// the power light, persistence, the manual update check, and the
+// failure sweep over the other three scripts. It also owns the
+// language name map and
 // publishes it to linkset data one code per key, so no reader ever
 // holds the whole map in its heap.
 
@@ -42,7 +43,7 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "121426102";
+string BUILD_NUM = "121526105";
 
 integer CDBG_SLOTS = 8;
 
@@ -109,6 +110,18 @@ integer gHbCore = 0;
 integer gStallGrace = 0;
 
 integer gStalled;
+
+integer ERR_LOG_SLOTS = 10;
+
+string gUpdReq = "";
+
+integer gUpdAt = 0;
+
+string gUpdHud;
+
+string gUpdBody = "";
+
+integer gUpdNeed = 0;
 
 integer validUUID(string s)
 {
@@ -803,12 +816,7 @@ handleCmd(string cmd)
                 notifyOwner("Data Script missing - add it to the HUD contents for detection, List All and Summary.");
         }
         else if (cmd == "UPDCHK")
-        {
-            if (llGetInventoryType(REGISTRAR_SCRIPT_NAME) == INVENTORY_SCRIPT)
-                llMessageLinked(LINK_SET, LM_SWEEP_ASK, "UPDCHK", "");
-            else
-                notifyOwner("Registrar Script missing - add it to the HUD contents for the update check.");
-        }
+            startUpdateCheck();
         else if (cmd == "STATUS")
             notifyOwner(statusLine());
         else if (cmd == "WIPE")
@@ -829,6 +837,95 @@ handleCmd(string cmd)
         addWatch(arg);
     else if (head == "REM")
         removeWatchByIndex((integer)arg);
+}
+
+// shared error ring (same protocol as the Registrar's entries)
+logErr(string text)
+{
+
+    integer i = (integer)llLinksetDataRead(P + "errNext");
+    if (i < 0 || i >= ERR_LOG_SLOTS)
+        i = 0;
+    string ts = llGetSubString(llGetTimestamp(), 0, 18);
+    ts = llDumpList2String([llGetSubString(ts, 0, 9), " ",
+        llGetSubString(ts, 11, -1)], " ");
+    llLinksetDataWrite(P + "err" + (string)i, ts + "|Core|" + text);
+    i = i + 1;
+    if (i >= ERR_LOG_SLOTS)
+        i = 0;
+    llLinksetDataWrite(P + "errNext", (string)i);
+}
+
+// Settings > Update: fetch the repo VERSION file and compare builds.
+// Moved here from the Registrar in r105: the check is idle almost
+// all of the time, so it lives on the script with headroom to spare
+// and the Registrar keeps nothing but lookups. The busy handle is a
+// STRING with "" for idle: an unassigned key global does not read as
+// NULL_KEY at boot, which made the very first click answer BUSY
+// forever (r92 field find). The Core seeds its own entry and COUNTS
+// the other three TELLs, and the compare waits for them: a dropped
+// TELL once compared empty and the missing script silently vanished
+// from the verdict (r93).
+startUpdateCheck()
+{
+    if (gUpdReq != "")
+    {
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BUSY", "");
+        return;
+    }
+    gUpdHud = "Core Script=" + BUILD_NUM;
+    gUpdBody = "";
+    llMessageLinked(LINK_SET, LM_MEM_ASK, "", "");
+    gUpdNeed = 3;
+    key rq = llHTTPRequest(
+        "https://raw.githubusercontent.com/comraderachel/opossum-labs-awareness-hud/main/VERSION",
+        [HTTP_METHOD, "GET", HTTP_BODY_MAXLENGTH, 2048], "");
+    if (rq == NULL_KEY)
+    {
+        gUpdNeed = 0;
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|ERR|0", "");
+        return;
+    }
+    gUpdReq = (string)rq;
+    gUpdAt = llGetUnixTime();
+}
+
+// compare the fetched repo builds against the collected TELLs; a
+// script whose TELL never arrived compares empty and the verdict
+// renders it as not running
+finishUpdateCheck(string body)
+{
+    gUpdBody = "";
+    gUpdNeed = 0;
+    string behind = "";
+    list lines = llParseString2List(body, ["\n"], []);
+    integer i;
+    for (i = 0; i < llGetListLength(lines); i++)
+    {
+        string ln = llStringTrim(llList2String(lines, i), STRING_TRIM);
+        integer eq = llSubStringIndex(ln, "=");
+        if (eq > 0)
+        {
+            string nm = llStringTrim(llGetSubString(ln, 0, eq - 1), STRING_TRIM);
+            string rb = llStringTrim(llGetSubString(ln, eq + 1, -1), STRING_TRIM);
+            string mine = "";
+            integer p = llSubStringIndex(gUpdHud, nm + "=");
+            if (p >= 0)
+            {
+                string rest = llGetSubString(gUpdHud + "|",
+                    p + llStringLength(nm) + 1, -1);
+                integer e = llSubStringIndex(rest, "|");
+                if (e > 0)
+                    mine = llGetSubString(rest, 0, e - 1);
+            }
+            if (mine != rb)
+                behind += nm + "=" + mine + "=" + rb + "|";
+        }
+    }
+    if (behind == "")
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|OK", "");
+    else
+        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BEHIND|" + behind, "");
 }
 
 // ---------- events ----------
@@ -955,6 +1052,23 @@ default
 
         checkFailures(now);
         lightTick(now);
+
+// update-check expiry: a dropped reply must not wedge BUSY forever
+        if (gUpdReq != "" && now - gUpdAt > 90)
+        {
+            logErr("update check never answered - busy state cleared");
+            gUpdReq = "";
+            gUpdNeed = 0;
+            gUpdBody = "";
+        }
+
+// a parked check whose TELLs never came: compare with what is there
+        if (gUpdBody != "" && now - gUpdAt > 10)
+        {
+            logErr("update check waited for " + (string)gUpdNeed +
+                " missing memory tell(s) - compared anyway");
+            finishUpdateCheck(gUpdBody);
+        }
     }
 
 // owner chat commands
@@ -1023,6 +1137,24 @@ default
             return;
         }
 
+        if (num == LM_MEM_TELL)
+        {
+            if (gUpdNeed <= 0)
+                return;
+            list mf = llParseString2List(str, ["|"], []);
+// this script's own TELL is a round-trip on its own broadcast; the
+// seeded entry already carries it - count only the other three
+            if (llList2String(mf, 0) == "Core Script")
+                return;
+            if (gUpdHud != "")
+                gUpdHud += "|";
+            gUpdHud += llList2String(mf, 0) + "=" + llList2String(mf, 2);
+            gUpdNeed = gUpdNeed - 1;
+            if (gUpdNeed == 0 && gUpdBody != "")
+                finishUpdateCheck(gUpdBody);
+            return;
+        }
+
         if (num == LM_UI_CMD)
         {
             handleCmd(str);
@@ -1088,5 +1220,27 @@ default
             return;
         if (str == "ping=ok")
             gHaveLang = TRUE;
+    }
+
+// the update check reply: compare once every TELL has been counted
+    http_response(key id, integer status, list meta, string body)
+    {
+        if (gUpdReq == "" || (string)id != gUpdReq)
+            return;
+        gUpdReq = "";
+        if (status != 200)
+        {
+            gUpdNeed = 0;
+            llMessageLinked(LINK_SET, LM_SAY,
+                "N|UPD|ERR|" + (string)status, "");
+            return;
+        }
+        if (gUpdNeed > 0)
+        {
+// a TELL was dropped: park the body, the timer finishes at +10 s
+            gUpdBody = body;
+            return;
+        }
+        finishUpdateCheck(body);
     }
 }
