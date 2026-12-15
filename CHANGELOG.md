@@ -7,6 +7,26 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121526103 - round 103, 2026-12-15
+
+Changed: RegistrarScript.lsl
+
+- Fixed: the r102 build crashed at boot in the field (1824 bytes
+  free, Stack-Heap Collision on the first arrival burst after a
+  wipe). The old absolute caps were priced at a 10 KB boot: a
+  forced minimum of 8 arrival rows overcommits a thin boot's
+  reserve, and the 30-row request table can bank kilobytes of
+  request keys. Every cap is now priced against the boot floor -
+  the arrival-row minimum is 2, and the request-table cap shrinks
+  with the floor - so a thin boot degrades arrivals to honest
+  partial entries instead of colliding.
+- Changed: a bytecode diet in the same script to buy floor back
+  (shared helpers replace the duplicated flush, busy, timestamp,
+  request-drop, and census-counter blocks; the three scope loops
+  merged into one), and the language-name cache ceiling dropped
+  from 20 pairs to 12. No wording or menu changes; the born-date
+  cache and every guard read exactly as before.
+
 ## Build 121426102 - round 102, 2026-12-14
 
 Changed: CoreScript.lsl, RegistrarScript.lsl
