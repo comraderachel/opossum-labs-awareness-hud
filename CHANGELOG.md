@@ -7,6 +7,21 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121426098 - round 97, 2026-12-14
+
+Changed: CompanionScript.lsl, HelpNotecard.txt
+
+- Memory relief: 661 bytes of chat and dialog wording trimmed
+  across the Companion's long lines, per the approved wording
+  diet. Every line keeps its meaning: the memory-pause, pause-
+  resume and busy-region notes, the welcome and area dialogs,
+  the setup-complete, update-check, manual-add and radius
+  prompts, and the debug dialog descriptions are all shorter
+  and more direct. Details the strings used to carry now live
+  in the help notecard instead, and two notecard samples were
+  synced to the new wording. The target is the settled free
+  memory reading moving above the 2,500 low-water line.
+
 ## Build 121426097 - round 97, 2026-12-14
 
 Changed: CoreScript.lsl, CompanionScript.lsl
