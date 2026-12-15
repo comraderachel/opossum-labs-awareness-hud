@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Registrar Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121526104).
+// (build 121526105).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -11,7 +11,7 @@
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script owns every account-data fetch: arrival lookups, List All,
-// the census, the Watch+ picker, and the manual update check. Its
+// and the census. Its
 // memory guards are priced against live population with reserves
 // anchored to this boot's floor, every cap (arrival rows, the request
 // table, the language cache) is priced against the same floor so a
@@ -24,7 +24,8 @@
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
-string BUILD_NUM = "121526104";
+string MSG_CENSUS_MEM = "Too little free memory to count this region safely right now - try again when it is quieter.";
+string BUILD_NUM = "121526105";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -69,16 +70,6 @@ integer gEnabled;
 integer gHaveState;
 list gWatch;
 
-string gUpdReq = "";
-
-integer gUpdAt = 0;
-
-string gUpdHud;
-
-string gUpdBody = "";
-
-integer gUpdNeed = 0;
-
 list gPending;
 
 list gRequests;
@@ -106,13 +97,7 @@ integer gCensusMore;
 
 string gCensusSrc = "A";
 
-list gPickKeys;
-
-integer gPickDue = 0;
-
-integer PICK_LINGER = 120;
-
-integer gChannel = -1;
+integer gCensusBlocked = 0;
 
 integer gHealLast = 0;
 
@@ -236,22 +221,6 @@ string entryText(string name, string age, string pay, string lang, string flags,
     if (dist >= 0)
         s += " | " + (string)dist + "m away";
     return s + flagText(f);
-}
-
-string pickName(key k)
-{
-
-    string n = llGetDisplayName(k);
-    if (n == "")
-        n = llKey2Name(k);
-    if (n == "")
-        return "Unknown Avatar";
-    string full = n;
-    while (strBytes(n) > 20)
-        n = llDeleteSubString(n, -1, -1);
-    if (n != full)
-        n = n + "~";
-    return n;
 }
 
 // force Mono's lazy GC so free-memory readings are honest
@@ -416,11 +385,11 @@ askAgent(key agent, string kind)
 // above the computed cap overcommits the reserve and collides - the
 // r102 field crash - so beyond the cap an arrival degrades to an
 // immediate partial entry instead of eating heap it does not have
-    integer rowCap = (llGetFreeMemory() - gBootFree / 2) / 160;
+    integer rowCap = (llGetFreeMemory() - gBootFree / 2) / 400;
     if (rowCap > 36)
         rowCap = 36;
-    if (rowCap < 2)
-        rowCap = 2;
+    if (rowCap < 1)
+        rowCap = 1;
     if (llGetListLength(gPending) >= rowCap * 6)
     {
         gPending += [agent, -1, "", "", kind, llGetUnixTime()];
@@ -458,7 +427,7 @@ askAgent(key agent, string kind)
 // against the same half-floor reserve at ~128 B a row, so a thin boot
 // queues arrivals as partials instead of banking 30 rows of keys
     integer reqCap = MAX_PENDING_REQUESTS;
-    integer byMem = (llGetFreeMemory() - gBootFree / 2) / 128;
+    integer byMem = (llGetFreeMemory() - gBootFree / 2) / 160;
     if (reqCap > byMem)
         reqCap = byMem;
     if (reqCap < 2)
@@ -792,6 +761,29 @@ sendCensus()
     gCensusSrc = "A";
 }
 
+list censusAgents()
+{
+
+    gCensusBlocked = 0;
+    gcNudge();
+// the adopt census once built its region list with no guard at all
+// and collided 20 s after boot (r104 field log). The list plus its
+// scoped copy costs roughly 150 B per present agent at peak, on top of the
+// same boot-anchored reserve the listing guard uses
+    integer need = llGetRegionAgentCount() * 150 + gBootFree / 3;
+    if (llGetFreeMemory() < need)
+    {
+        gCensusBlocked = 1;
+        dbgLog("RREFUSE", "census|free=" + (string)llGetFreeMemory() +
+            "|need=" + (string)need);
+        logErr("census skipped - not enough free memory to count " +
+            "the region safely");
+        return [];
+    }
+    return scopeAgentsFrom(llGetAgentList(AGENT_LIST_REGION, []),
+        CENSUS_LIST_CAP);
+}
+
 startCensusNow()
 {
 
@@ -806,158 +798,19 @@ startCensusNow()
         llMessageLinked(LINK_SET, LM_SAY, "N|SUMSTOCK", "");
         return;
     }
-    startCensus(scopeAgentsFrom(llGetAgentList(AGENT_LIST_REGION, []),
-        CENSUS_LIST_CAP), "M");
-}
-
-// Watch+: top-10 nearest, dialog on this script's own channel
-doWatchPlus()
-{
-
-    if (gHaveState && !gEnabled)
+    list agents = censusAgents();
+    if (gCensusBlocked)
     {
-        llMessageLinked(LINK_SET, LM_SAY, "NR|ok", "");
-        llOwnerSay(MSG_OFF_STANDBY);
+        llOwnerSay(MSG_CENSUS_MEM);
         return;
     }
-    llMessageLinked(LINK_SET, LM_SAY, "NR|ok", "");
-
-    gcNudge();
-// same honest guard, applied to the picker (boot-relative reserve)
-    integer nearNeed = llGetRegionAgentCount() * 102 + gBootFree / 3;
-    if (llGetFreeMemory() < nearNeed)
-    {
-        dbgLog("RREFUSE", "near|free=" + (string)llGetFreeMemory() +
-            "|need=" + (string)nearNeed);
-        llDialog(llGetOwner(),
-            "The region is too busy to rank nearby people safely right now.\nManual Add still works with an avatar key.",
-            ["Manual Add", "Back"], gChannel);
-        return;
-    }
-    list regionAgents = llGetAgentList(AGENT_LIST_REGION, []);
-    vector here = llGetPos();
-
-    list top;
-    integer i;
-    for (i = 0; i < llGetListLength(regionAgents); i++)
-    {
-        key a = llList2Key(regionAgents, i);
-        if (a != llGetOwner() && a != NULL_KEY)
-        {
-            vector p = llList2Vector(llGetObjectDetails(a, [OBJECT_POS]), 0);
-            integer dist = 9999;
-            if (p != ZERO_VECTOR)
-                dist = (integer)llVecDist(here, p);
-            integer j = 0;
-            while (j < llGetListLength(top) && llList2Integer(top, j) <= dist)
-                j += 2;
-            if (j < 20)
-            {
-                top = llListInsertList(top, [dist, a], j);
-                if (llGetListLength(top) > 20)
-                    top = llDeleteSubList(top, -2, -1);
-            }
-        }
-    }
-
-    gPickKeys = [];
-    for (i = 1; i < llGetListLength(top); i += 2)
-        gPickKeys += [llList2Key(top, i)];
-    if (llGetListLength(gPickKeys) == 0)
-    {
-        llDialog(llGetOwner(),
-            "Nobody else is in the region.\nUse Manual Add for a key.",
-            ["Manual Add", "Back"], gChannel);
-        return;
-    }
-
-    list buttons;
-    for (i = 0; i < llGetListLength(gPickKeys); i++)
-    {
-        string label = (string)(i + 1) + " " + pickName(llList2Key(gPickKeys, i));
-        buttons += [llGetSubString(label, 0, 23)];
-    }
-    buttons += ["Manual Add", "Back"];
-
-    gPickDue = llGetUnixTime() + PICK_LINGER;
-    llDialog(llGetOwner(),
-        "Add who to the watch list?\nNearest people first. Click a name to add.",
-        buttons, gChannel);
-}
-
-// Settings > Update: fetch the repo VERSION file and compare builds.
-// The busy handle is a STRING with "" for idle: an unassigned key
-// global does not read as NULL_KEY at boot, which made the very
-// first click answer BUSY forever (r92 field find). The Registrar
-// seeds its own entry and COUNTS the other three TELLs, and the
-// compare waits for them: a dropped TELL once compared empty and
-// the missing script silently vanished from the verdict (r93).
-startUpdateCheck()
-{
-    if (gUpdReq != "")
-    {
-        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BUSY", "");
-        return;
-    }
-    gUpdHud = "Registrar Script=" + BUILD_NUM;
-    gUpdBody = "";
-    llMessageLinked(LINK_SET, LM_MEM_ASK, "", "");
-    gUpdNeed = 3;
-    string u = "https://raw.githubusercontent.com/comraderachel/opossum-labs-awareness-hud/main/VERSION";
-    key rq = llHTTPRequest(u,
-        [HTTP_METHOD, "GET", HTTP_BODY_MAXLENGTH, 2048], "");
-    if (rq == NULL_KEY)
-    {
-        gUpdNeed = 0;
-        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|ERR|0", "");
-        return;
-    }
-    gUpdReq = (string)rq;
-    gUpdAt = llGetUnixTime();
-}
-
-// compare the fetched repo builds against the collected TELLs; a
-// script whose TELL never arrived compares empty and the verdict
-// renders it as not running
-finishUpdateCheck(string body)
-{
-    gUpdBody = "";
-    gUpdNeed = 0;
-    string behind = "";
-    list lines = llParseString2List(body, ["\n"], []);
-    integer i;
-    for (i = 0; i < llGetListLength(lines); i++)
-    {
-        string ln = llStringTrim(llList2String(lines, i), STRING_TRIM);
-        integer eq = llSubStringIndex(ln, "=");
-        if (eq > 0)
-        {
-            string nm = llStringTrim(llGetSubString(ln, 0, eq - 1), STRING_TRIM);
-            string rb = llStringTrim(llGetSubString(ln, eq + 1, -1), STRING_TRIM);
-            string mine = "";
-            integer p = llSubStringIndex(gUpdHud, nm + "=");
-            if (p >= 0)
-            {
-                string rest = llGetSubString(gUpdHud + "|",
-                    p + llStringLength(nm) + 1, -1);
-                integer e = llSubStringIndex(rest, "|");
-                if (e > 0)
-                    mine = llGetSubString(rest, 0, e - 1);
-            }
-            if (mine != rb)
-                behind += nm + "=" + mine + "=" + rb + "|";
-        }
-    }
-    if (behind == "")
-        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|OK", "");
-    else
-        llMessageLinked(LINK_SET, LM_SAY, "N|UPD|BEHIND|" + behind, "");
+    startCensus(agents, "M");
 }
 
 // ---------- events ----------
 default
 {
-// boot: random dialog channel, listener, SYNC ask
+// boot: SYNC ask
     state_entry()
     {
 
@@ -967,9 +820,6 @@ default
             "). Memory: " + memPct(gBootFree));
         dbgLog("RBOOT", "free=" + (string)gBootFree);
 
-        gChannel = -(integer)llFrand(1000000000) - 1000000000;
-        llListen(gChannel, "", llGetOwner(), "");
-
         llMessageLinked(LINK_SET, LM_UI_CMD, "SYNC", "");
 
         llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
@@ -977,7 +827,7 @@ default
     }
 
 // every 2 s: heartbeat, stale purge, partial flush, census deadline,
-// pick expiry, self-heal gate
+// self-heal gate
     timer()
     {
 
@@ -1089,33 +939,11 @@ default
                  now >= gCensusQueued))
             {
                 gCensusQueued = 0;
-                startCensus(scopeAgentsFrom(llGetAgentList(
-                    AGENT_LIST_REGION, []), CENSUS_LIST_CAP), "A");
+                list agents = censusAgents();
+                if (gCensusBlocked)
+                    return;
+                startCensus(agents, "A");
             }
-        }
-
-// pick-dialog expiry: a dismissed dialog must not wedge the gate
-        if (gPickDue != 0 && now >= gPickDue)
-        {
-            gPickKeys = [];
-            gPickDue = 0;
-        }
-
-// update-check expiry: a dropped reply must not wedge BUSY forever
-        if (gUpdReq != "" && now - gUpdAt > 90)
-        {
-            logErr("update check never answered - busy state cleared");
-            gUpdReq = "";
-            gUpdNeed = 0;
-            gUpdBody = "";
-        }
-
-// a parked check whose TELLs never came: compare with what is there
-        if (gUpdBody != "" && now - gUpdAt > 10)
-        {
-            logErr("update check waited for " + (string)gUpdNeed +
-                " missing memory tell(s) - compared anyway");
-            finishUpdateCheck(gUpdBody);
         }
 
 // self-heal: reset at a quiescent moment restores boot memory.
@@ -1130,7 +958,6 @@ default
 // stamp back, so the limit holds across the reset it gates.
         if (llGetFreeMemory() * 2 < gBootFree && gScanCount == 0 &&
             gCensusLeft == 0 && gCensusQueued == 0 && gScanLines == 0 &&
-            llGetListLength(gPickKeys) == 0 &&
             llGetListLength(gPending) == 0 &&
             now - gHealLast >= 600)
         {
@@ -1227,15 +1054,13 @@ default
                     gCensusQueued = llGetUnixTime() + 30;
                     return;
                 }
-                startCensus(scopeAgentsFrom(llGetAgentList(
-                    AGENT_LIST_REGION, []), CENSUS_LIST_CAP), "A");
+                list agents = censusAgents();
+                if (gCensusBlocked)
+                    return;
+                startCensus(agents, "A");
             }
             else if (llGetSubString(str, 0, 4) == "LOOK|")
                 askAgent((key)llGetSubString(str, 5, -1), "A");
-            else if (str == "NEAR")
-                doWatchPlus();
-            else if (str == "UPDCHK")
-                startUpdateCheck();
             return;
         }
 
@@ -1268,71 +1093,6 @@ default
             return;
         }
 
-        if (num == LM_MEM_TELL)
-        {
-            if (gUpdNeed <= 0)
-                return;
-            list mf = llParseString2List(str, ["|"], []);
-// this script's own TELL is a round-trip on its own broadcast; the
-// seeded entry already carries it - count only the other three
-            if (llList2String(mf, 0) == "Registrar Script")
-                return;
-            if (gUpdHud != "")
-                gUpdHud += "|";
-            gUpdHud += llList2String(mf, 0) + "=" + llList2String(mf, 2);
-            gUpdNeed = gUpdNeed - 1;
-            if (gUpdNeed == 0 && gUpdBody != "")
-                finishUpdateCheck(gUpdBody);
-            return;
-        }
-    }
-
-// Watch+ picks, Manual Add, Back
-    listen(integer channel, string name, key id, string msg)
-    {
-
-        if (channel != gChannel || id != llGetOwner())
-            return;
-        msg = llStringTrim(msg, STRING_TRIM);
-        if (msg == "")
-            return;
-
-        if (msg == "Back")
-        {
-
-            gPickKeys = [];
-            gPickDue = 0;
-            llMessageLinked(LINK_SET, LM_MENU_OPEN, "", "");
-            return;
-        }
-
-        if (msg == "Manual Add")
-        {
-
-            gPickDue = llGetUnixTime() + PICK_LINGER;
-            llTextBox(id, "Paste the avatar key (UUID) you want " +
-                "to watch, then click Submit:", gChannel);
-            return;
-        }
-
-        integer sp = llSubStringIndex(msg, " ");
-        if (sp > 0)
-        {
-            integer num = (integer)llGetSubString(msg, 0, sp - 1);
-            if (num > 0 && num <= llGetListLength(gPickKeys))
-            {
-                llMessageLinked(LINK_SET, LM_UI_CMD,
-                    "ADD|" + llList2String(gPickKeys, num - 1), "");
-                doWatchPlus();
-                return;
-            }
-        }
-
-        if (llStringLength(msg) == 36)
-        {
-            llMessageLinked(LINK_SET, LM_UI_CMD, "ADD|" + msg, "");
-            doWatchPlus();
-        }
     }
 
 // owner change resets; region jump aborts the listing
@@ -1352,25 +1112,5 @@ default
         }
     }
 
-// the update check reply: compare once every TELL has been counted
-    http_response(key id, integer status, list meta, string body)
-    {
-        if (gUpdReq == "" || (string)id != gUpdReq)
-            return;
-        gUpdReq = "";
-        if (status != 200)
-        {
-            gUpdNeed = 0;
-            llMessageLinked(LINK_SET, LM_SAY,
-                "N|UPD|ERR|" + (string)status, "");
-            return;
-        }
-        if (gUpdNeed > 0)
-        {
-// a TELL was dropped: park the body, the timer finishes at +10 s
-            gUpdBody = body;
-            return;
-        }
-        finishUpdateCheck(body);
-    }
+
 }

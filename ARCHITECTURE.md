@@ -2,20 +2,21 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 102 (build 121426102), Data 96 (121426096), Registrar 104 (121526104), Companion 101 (121426101), all v1.1.
+Current rounds: Core 105 (build 121526105), Data 105 (121526105), Registrar 105 (121526105), Companion 101 (121426101), all v1.1.
 
 ## The Big Picture
 
-The Core holds configuration and drives the power light. The Data Script is the detection engine. The Registrar does every account-data fetch (the memory-heavy work) and all listings. The Companion is the only script that talks to the wearer: menus, dialogs, and every chat line.
+The Core holds configuration, runs the manual update check, and drives the power light. The Data Script is the detection engine and serves the Watch+ picker. The Registrar does every account-data fetch (the memory-heavy work) and all listings. The Companion is the only script that talks to the wearer: menus, dialogs, and every chat line.
 
 ```mermaid
 flowchart TB
   wearer["Wearer: touch, menus, typed text, chat"]
   region["Region: agent list, dilation"]
   ds["Dataserver: born dates, payment status"]
-  core["Core r87: settings, watch list, persistence, power light, failure sweep"]
-  data["Data r81: detection engine, sweeps, watch alerts"]
-  reg["Registrar r85: arrival lookups, List All, census, Watch+"]
+  repo["Repo: the VERSION file"]
+  core["Core r105: settings, watch list, persistence, power light, failure sweep, update check"]
+  data["Data r105: detection engine, sweeps, watch alerts, Watch+ picker"]
+  reg["Registrar r105: arrival lookups, List All, census"]
   comp["Companion r86: menus, dialogs, every chat line, encounters"]
   subgraph lsd["Linkset data bus, SMH. prefix"]
     prefs["settings: owner, enabled, scope, range, ping, lastpt, cap"]
@@ -33,12 +34,14 @@ flowchart TB
   data -->|"LOOK key for each new arrival"| reg
   data -->|"CENSUS A on region adopt"| reg
   core -->|"SCAN and CENSUS relay"| reg
-  comp -->|"NEAR, the Watch+ ask"| reg
+  comp -->|"NEAR, the Watch+ ask"| data
   reg -->|"born and pay queries"| ds
+  core -->|"update check fetch"| repo
   reg <-->|"language ask and answer"| comp
   reg -->|"finished arrival row"| core
   core -->|"A: the arrival line"| comp
-  reg -->|"C census, D slowdown, AE encounter, NR handshake"| comp
+  reg -->|"C census"| comp
+  data -->|"NR handshake"| comp
   data -->|"N notes, D slowdown"| comp
   data -->|"BUSY blink, OUT, WIN, WOUT, WFOUND"| core
   core --> prefs
@@ -61,9 +64,9 @@ The two safety loops worth calling out:
 - Core sweeps the three worker heartbeats (`hb`, `rhb`, `chb`); a stale one fails the power light to a red blink and writes a failure ring entry.
 - The Companion watches Core the same way (`corehb`, stale after 120 seconds) because a dead Core cannot report itself. Whoever notices, the wearer sees the light.
 
-## Core Script (r102) - settings, watch list, power light, language map
+## Core Script (r105) - settings, watch list, power light, language map, update check
 
-The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It publishes the language map at boot as one linkset-data key per language code. It never talks to the dataserver. It lives in the root prim by necessity: clicks on the unscripted button prims fall through to the root prim, so the Core only receives them from there. It never writes the setup marker: the Companion owns it, and a Core overwrite after a Wipe re-armed the welcome on a later self-heal (r96 field report).
+The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It publishes the language map at boot as one linkset-data key per language code. Since r105 it also runs the manual update check: it fetches the repo VERSION file over HTTP, collects the other three scripts' memory TELLs, and hands the verdict to the Companion, so the check moved off the memory-thin Registrar. It never touches the in-world dataserver. It lives in the root prim by necessity: clicks on the unscripted button prims fall through to the root prim, so the Core only receives them from there. It never writes the setup marker: the Companion owns it, and a Core overwrite after a Wipe re-armed the welcome on a later self-heal (r96 field report).
 
 ```mermaid
 flowchart TD
@@ -71,7 +74,7 @@ flowchart TD
   idle -->|"touch: power button"| power["setPower: save pref, broadcast UI_STATE"]
   idle -->|"touch: other panel prims"| panel["scope, ping sound, reseat hint"]
   idle -->|"owner chat command"| chatcmd["handleCmd: reseat and friends"]
-  idle -->|"UI_CMD from Companion"| uicmd["SYNC: push watch and settings mirrors, SCAN, CENSUS or UPDCHK relay, ADD or REMOVE watch, WIPE, STATUS"]
+  idle -->|"UI_CMD from Companion"| uicmd["SYNC: push watch and settings mirrors, SCAN and CENSUS relay, ADD or REMOVE watch, WIPE, STATUS; UPDCHK runs the update check here"]
   uicmd --> watchedit["addWatch or removeWatchByIndex: save CSV to SMH.watch, broadcast LM_WATCH_LIST"]
   idle -->|"every pass"| hb["publish corehb heartbeat"]
   idle -->|"every pass"| sweep["checkFailures: hb, rhb, chb freshness"]
@@ -98,9 +101,9 @@ stateDiagram-v2
 
 Reseat recovery: `lastpt` records the panel position and the reseat command rebuilds the default placement. The Core publishes the owner-stable reseat channel to `SMH.resetchan` at boot, and Status Check prints it as the Reseat field; the menu Channel line is a different, per-boot random channel.
 
-## Data Script (r96) - the detection engine
+## Data Script (r105) - the detection engine and the Watch+ picker
 
-One timer, one sweep loop, no dataserver. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing.
+One timer, one sweep loop, no dataserver. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing. Since r105 it also serves the Watch+ picker: the nearest-people dialog, Manual Add, and the paste-a-key box run here on the script with the most headroom, on the picker's own random channel.
 
 ```mermaid
 flowchart TD
@@ -116,21 +119,35 @@ flowchart TD
   diff -->|"new in scope"| look["LOOK key to the Registrar"]
   diff -->|"gone"| out["OUT event to Core"]
   diff -->|"first pass in a new region"| census["CENSUS A to the Registrar, silent adopt"]
+  loop -->|"NEAR ask from Companion"| pick["Watch+ dialog: top-10 nearest, Manual Add, own channel"]
   loop --> dilate["dilation watch: D low or D ok note"]
   loop --> hbpass["publish hb heartbeat, record gap diagnostics"]
   agents --> corrupt["corrupt or empty list: drop the pass, ring entry"]
 ```
 
+The Watch+ picker keeps the round-85 discipline in its new home: its state is the one thing that could wedge a script's recovery, so it expires.
+
+```mermaid
+stateDiagram-v2
+  [*] --> NoPick
+  NoPick --> PickOpen : NEAR accepted, top-10 nearest, dialog on its own channel, gPickDue set
+  PickOpen --> PickOpen : pick made, ADD sent, dialog re-shown, deadline refreshed
+  PickOpen --> ManualAdd : Manual Add box opens, deadline refreshed
+  ManualAdd --> PickOpen : UUID submitted
+  PickOpen --> NoPick : Back, or 120 s with no response
+  ManualAdd --> NoPick : Back, or 120 s with no response
+```
+
 Everything above flows out as events and notes; the Registrar does the actual account lookups, so a slow dataserver never stalls detection.
 
-## Registrar Script (r104) - lookups, listings, census, Watch+, update check
+## Registrar Script (r105) - lookups, listings, census
 
-The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All four of its row-pipeline request kinds share one pipeline with memory guards priced against live population with reserves anchored to the boot floor; the manual update check runs outside it. The adopt census parks while the arrival pipeline is busy and the timer starts it once the pipeline drains, so its guards price a clean heap; a partial new-account check is disclosed in the summary. Born dates are cached in linkset data, one key per avatar seen: a known person costs no born ask on arrival or census, a census over known people lands instantly, and the cache family is pool-bounded and cleared by Wipe. Since r103 every internal cap is priced against the same floor - the arrival-row minimum is 2 and the request table shrinks with the boot - so a thin boot degrades arrivals to honest partial entries instead of colliding, A helper-extraction diet tried alongside was reverted in r104 when the field floor showed Mono's per-function overhead costs more than the dedupe saves.
+The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All of its row-pipeline request kinds share one pipeline with memory guards priced against live population with reserves anchored to the boot floor. The adopt census parks while the arrival pipeline is busy and the timer starts it once the pipeline drains; since r105 even the region list build is guarded - the census refuses to build its list unless roughly 150 bytes per present agent plus the boot reserve are free, because r104 collided 20 seconds after boot building an unguarded list, and a manual Summary says so in chat when it refuses. Born dates are cached in linkset data, one key per avatar seen: a known person costs no born ask on arrival or census, a census over known people lands instantly, and the cache family is pool-bounded and cleared by Wipe. Every internal cap is priced against the same floor - arrival rows at 400 bytes each with a minimum of 1, request-table rows at 160 bytes - so a thin boot degrades arrivals to honest partial entries instead of colliding. The Watch+ picker and the manual update check moved out in r105 (to Data and Core); a helper-extraction diet tried in r103 was reverted in r104 when the field floor showed Mono's per-function overhead costs more than the dedupe saves.
 
 ```mermaid
 flowchart TD
-  req["Requests: LOOK from Data, SCAN from Core, CENSUS from Core, UPDCHK from Core, NEAR from Companion"]
-  req --> guard{"memory guards: population x 102 + boot-relative reserve, fit-cap, ask budget, boot-priced caps"}
+  req["Requests: LOOK from Data, SCAN and CENSUS from Core"]
+  req --> guard{"memory guards: census list needs population x 150 + boot reserve before it builds, then fit-cap, ask budget, boot-priced caps"}
   guard -->|"refused"| refuse["honest refusal: too-busy dialog or trimmed count, RREFUSE in ring"]
   guard -->|"passes"| ask["askAgent rows: born and pay queries to the dataserver"]
   ask --> pend["gPending rows, each with an expiry"]
@@ -143,23 +160,15 @@ flowchart TD
 
 List All runs in capped waves so the heap never holds the whole region at once. The census counts new accounts, scripted agents, and watched people in one summary line, with born-date asks budgeted against free memory.
 
-The Watch+ picker got the round-85 fix: its state is the one thing that could wedge the self-heal, so it now expires.
+Self-heal: at a quiescent moment with free memory halved against this boot's floor, the Registrar gcNudges, re-reads, logs a `selfheal` ring entry, stamps `SMH.rheal`, and resets itself - at most once per 600 s, and the stamp is read back at boot so the limit survives the reset it gates. The gates: no scan wave (`gScanCount`), no census (`gCensusLeft`), no buffered listing lines (`gScanLines`), no pending rows (`gPending`). The 600 s rate-limit timestamp lives in linkset data because a plain global re-arms on every reset - the r94 field log caught looped resets 2 s apart despite the r91 limit.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> NoPick
-  NoPick --> PickOpen : NEAR accepted, top-10 nearest, dialog on its own channel, gPickDue set
-  PickOpen --> PickOpen : pick made, ADD sent, dialog re-shown, deadline refreshed
-  PickOpen --> ManualAdd : Manual Add box opens, deadline refreshed
-  ManualAdd --> PickOpen : UUID submitted
-  PickOpen --> NoPick : Back, or 120 s with no response
-  ManualAdd --> NoPick : Back, or 120 s with no response
-  NoPick --> SelfHeal : free memory halved against this boot's floor and all gates quiet
-  SelfHeal : gcNudge, re-read, logErr selfheal, stamp SMH.rheal, llResetScript - at most once per 600 s, the stamp read back at boot so the limit survives the reset
-  SelfHeal --> NoPick : boot re-asks SYNC, mirrors back within one pass
+  [*] --> Boot
+  Boot --> Work : SYNC asked, mirrors back within one pass
+  Work --> SelfHeal : free memory halved against this boot's floor and all gates quiet
+  SelfHeal --> Boot : llResetScript, at most once per 600 s, stamp read back at boot
 ```
-
-Self-heal gates: no scan wave (`gScanCount`), no census (`gCensusLeft`), no buffered listing lines (`gScanLines`), no pick dialog (`gPickKeys`), no pending rows (`gPending`). The pick expiry is what reopens the last gate after a dismissed dialog. The 600 s rate-limit timestamp lives in `SMH.rheal` because a plain global re-arms on every reset - the r94 field log caught looped resets 2 s apart despite the r91 limit.
 
 ## Companion Script (r101) - menus, dialogs, the text valve
 
@@ -184,7 +193,7 @@ stateDiagram-v2
   ConfirmWipe --> Settings : Cancel or confirm
   Settings --> Main : Back
   Main --> WatchWait : Watch+, NEAR sent, 10 s safety net armed
-  WatchWait --> Main : Registrar dialog takes over, NR ok stands the net down
+  WatchWait --> Main : Data dialog takes over, NR ok stands the net down
   Main --> Remove : Watch-, pages of six names
   Remove --> Main : Back
   Main --> Typing : Manual Add UUID or custom radius, gMode set
@@ -234,15 +243,15 @@ Link messages (all scripts, `LINK_SET` broadcast, each script matches only its o
 
 | Channel | Who sends | Carries |
 |---|---|---|
-| LM_UI_CMD 19030 | Companion to Core | menu actions: SYNC, SCAN, CENSUS, ADD, REMOVE, WIPE, STATUS |
+| LM_UI_CMD 19030 | Companion to Core | menu actions: SYNC, SCAN, CENSUS, ADD, REMOVE, WIPE, STATUS, UPDCHK (the update check runs in Core) |
 | LM_UI_STATE 19029 | Core to all | enabled, scope, range mirror |
 | LM_WATCH_LIST 19031 | Core to all | watch list CSV mirror |
-| LM_SWEEP_ASK 19034 | mixed | NEAR from Companion, SCAN, CENSUS and UPDCHK relay from Core, LOOK and CENSUS A from Data; Data itself answers REBASE only |
+| LM_SWEEP_ASK 19034 | mixed | NEAR from Companion to Data, REBASE answered by Data, SCAN and CENSUS from Core and LOOK and CENSUS A from Data to the Registrar |
 | LM_SAY 19027 | workers to Companion | text-valve codes: A, L, W, AE, C, D, N, NR |
 | LM_EVENT 19035 | Data to Core, Companion | OUT, BUSY, WIN, WOUT, WFOUND |
 | LM_LANG_ASK / TELL 19024 / 19025 | Core to Companion and back | boot liveness ping: Core asks, Companion answers ping=ok |
 | LM_DATA_ASK / TELL 19032 / 19033 | Core to Data and back | ping handshake |
-| LM_MEM_ASK / TELL 19036 / 19037 | any script | Debug line: name, free bytes, build; the update check seeds the Registrar's own entry and counts the other three TELLs, waiting up to 10 s for dropped ones |
+| LM_MEM_ASK / TELL 19036 / 19037 | any script | Debug line: name, free bytes, build; the update check seeds the Core's own entry and counts the other three TELLs, waiting up to 10 s for dropped ones |
 
 Linkset data keys (`SMH.*`), the only durable state:
 
@@ -258,7 +267,7 @@ Linkset data keys (`SMH.*`), the only durable state:
 | corehb, hb, rhb, chb | each script | liveness heartbeats, the failure sweep and watchdog read them |
 | gap, coregap, starve | Core, Data | freeze and starvation diagnostics |
 | dlog, cdbg, rdbg, dbg | each script | debug ring entries |
-| err0 to err9, errNext | Data and Registrar | error ring, ten slots |
+| err0 to err9, errNext | Core, Data, Registrar | error ring, ten slots |
 | enc, encdays | Companion | encounter log and retention |
 | lang.* (38 keys) | Core | one key per language code, its full display name; the Registrar caches what it reads |
 

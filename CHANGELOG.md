@@ -7,6 +7,26 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 121526105 - round 105, 2026-12-15
+
+Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl
+
+- Changed: the Registrar no longer hosts the Watch+ picker or the
+  manual update check. The picker moved to the Data Script and the
+  update check to the Core, so the memory-thin lookup script carries
+  nothing idle-heavy; menus, dialogs and chat lines behave exactly as
+  before.
+- Fixed: the adopt census now guards its region list build - it
+  refuses to build anything unless roughly 150 bytes per present
+  agent plus the boot reserve are free. r104 collided 20 seconds
+  after boot building that list with no guard. A manual Summary says
+  so in chat when it refuses.
+- Changed: the arrival-row and request-table caps are repriced
+  honestly at 400 and 160 bytes per row, with a minimum of one
+  arrival row on the thinnest boot.
+- Note for builders: the Companion is unchanged; paste all three
+  changed scripts together.
+
 ## Build 121526104 - round 104, 2026-12-15
 
 Changed: RegistrarScript.lsl
