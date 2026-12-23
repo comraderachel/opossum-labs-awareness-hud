@@ -7,6 +7,23 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 122326107 - round 107, 2026-12-23
+
+Changed: CompanionScript.lsl
+
+- Fixed: the encounter-log dedup check read and parsed all 50 log
+  slots on every arrival and departure. It now scans backwards from
+  the newest entry and stops at the first entry older than 24 hours,
+  which is all the dedup rule can ever match. Same answers, a
+  fraction of the heap churn.
+- Added: a garbage-collection nudge before the low-memory and
+  self-heal gates read free memory, the same medicine the Data and
+  Registrar scripts carry. A reading pinned by uncollected churn no
+  longer fires a pointless reset; only genuine pressure does.
+- Added: each boot records its free memory in the debug ring as a
+  CBOOT entry, the data for the round that re-prices the self-heal
+  line. No threshold, menu or wording changes in this round.
+
 ## Build 121526106 - round 106, 2026-12-15
 
 Changed: CoreScript.lsl, DataScript.lsl
