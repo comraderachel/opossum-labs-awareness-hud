@@ -2,7 +2,7 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 106 (build 121526106), Data 106 (121526106), Registrar 105 (121526105), Companion 101 (121426101), all v1.1.
+Current rounds: Core 106 (build 121526106), Data 106 (121526106), Registrar 105 (121526105), Companion 107 (122326107), all v1.1.
 
 ## The Big Picture
 
@@ -17,7 +17,7 @@ flowchart TB
   core["Core r106: settings, watch list, persistence, power light, failure sweep"]
   data["Data r106: detection engine, sweeps, watch alerts, Watch+ picker, update check"]
   reg["Registrar r105: arrival lookups, List All, census"]
-  comp["Companion r86: menus, dialogs, every chat line, encounters"]
+  comp["Companion r107: menus, dialogs, every chat line, encounters"]
   subgraph lsd["Linkset data bus, SMH. prefix"]
     prefs["settings: owner, enabled, scope, range, ping, lastpt, cap"]
     watch["watch list CSV"]
@@ -171,9 +171,9 @@ stateDiagram-v2
   SelfHeal --> Boot : llResetScript, at most once per 600 s, stamp read back at boot
 ```
 
-## Companion Script (r101) - menus, dialogs, the text valve
+## Companion Script (r107) - menus, dialogs, the text valve
 
-Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, the welcome flow, the encounter log, the update verdicts, and the self-heals. The welcome dialog expires after 60 seconds: an ignored welcome no longer blocks the self-heal gate.
+Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, the welcome flow, the encounter log, the update verdicts, and the self-heals. The welcome dialog expires after 60 seconds: an ignored welcome no longer blocks the self-heal gate. Since r107 the encounter-log dedup scans backwards from the newest slot and stops at the first entry older than 24 hours (the ring is chronological, so the answer is identical to the old 50-slot scan at a fraction of the reads), a garbage-collection nudge precedes every low-memory and self-heal reading, and each boot records its free memory as a CBOOT ring entry to price the next gate round.
 
 ```mermaid
 stateDiagram-v2
@@ -205,8 +205,8 @@ stateDiagram-v2
 Alongside the menu tree, the timer runs three standing jobs:
 
 - Core watchdog: `corehb` over 120 seconds stale means Core is dead or hung, so the Companion takes the power light and blinks red itself, with a `corewatch` ring entry.
-- Low-water self-report: under a free-memory threshold it says so, throttled to once per 10 minutes.
-- Self-heal: under 2,000 free at a quiescent moment (no typed-input mode, no pending Watch+ safety net, no welcome flow active or scheduled, no live Core watchdog) it writes a `selfheal` ring entry and resets itself - at most once per 600 s. The stamp lives in `SMH.cheal` and is read back at boot, so the limit survives the reset it gates.
+- Low-water self-report: under a free-memory threshold it says so, throttled to once per 30 minutes. Since r107 the reading is taken after a garbage-collection nudge, so uncollected churn alone no longer trips it.
+- Self-heal: under 2,000 free at a quiescent moment (no typed-input mode, no pending Watch+ safety net, no welcome flow active or scheduled, no live Core watchdog) it writes a `selfheal` ring entry and resets itself - at most once per 600 s. The stamp lives in `SMH.cheal` and is read back at boot, so the limit survives the reset it gates. The 2,000 byte line itself is unchanged since r107; the CBOOT ring entries collect the boot data for the round that re-prices it.
 
 The text valve decodes worker codes into owner chat: `A` arrivals, `L` departures, `W` watch in/out, `AE` scripted-agent encounters, `C` census summaries, `D` region slowdown, `N` system notes, `NR` the Watch+ handshake.
 

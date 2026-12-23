@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121426101).
+// (build 122326107).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -33,7 +33,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "121426101";
+string BUILD_NUM = "122326107";
 
 string HUD_VERSION = "1.1";
 
@@ -46,6 +46,9 @@ integer CDBG_SLOTS = 8;
 integer ENC_MAX = 50;
 
 integer ENC_DAYS_DEFAULT = 30;
+
+string NUDGE_CSV = "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1";
+string NUDGE_MINI = "1,1,1,1,1,1,1,1,1,1";
 
 integer gChannel = -1;
 integer gMode = 0;
@@ -62,6 +65,8 @@ integer gMemShowT;
 integer gLowLast = 0;
 
 integer gHealLast = 0;
+
+integer gBootFree;
 
 integer gCoreWatch;
 
@@ -242,16 +247,26 @@ encLog(key id, string uri, integer automated)
 
     integer now = llGetUnixTime();
     string region = llGetRegionName();
+// round 107: scan backwards from the newest slot and stop at the
+// first entry older than 24 h. The ring is chronological and dedup
+// only cares about 24 h, so older slots can never match. Same answer
+// as the old full 50-slot scan at a fraction of the reads.
+    integer nxt = (integer)llLinksetDataRead(P + "encNext");
+    if (nxt < 0 || nxt >= ENC_MAX)
+        nxt = 0;
     integer i;
-    for (i = 0; i < ENC_MAX; i++)
+    integer stop = 0;
+    for (i = 0; i < ENC_MAX && !stop; i++)
     {
-        string e = llLinksetDataRead(P + "enc" + (string)i);
+        integer slot = (nxt - i + ENC_MAX) % ENC_MAX;
+        string e = llLinksetDataRead(P + "enc" + (string)slot);
         if (e != "")
         {
             list f = llParseStringKeepNulls(e, ["|"], []);
-            if (llSubStringIndex(llList2String(f, 1), (string)id) != -1 &&
-                llList2String(f, 2) == region &&
-                now - (integer)llList2String(f, 0) < 86400)
+            if (now - (integer)llList2String(f, 0) >= 86400)
+                stop = 1;
+            else if (llSubStringIndex(llList2String(f, 1), (string)id) != -1 &&
+                llList2String(f, 2) == region)
                 return;
         }
     }
@@ -791,7 +806,27 @@ integer findPowerLink()
 default
 {
 // boot: reload every mirror from linkset data
-    state_entry()
+    // force Mono's lazy GC so free-memory readings are honest.
+// Same medicine Data (r74) and the Registrar (r79) carry.
+gcNudge()
+{
+
+    integer nf = llGetFreeMemory();
+    if (nf > 2600)
+    {
+        list junk = llCSV2List(NUDGE_CSV);
+        junk = llCSV2List(NUDGE_CSV);
+        junk = llCSV2List(NUDGE_CSV);
+    }
+    else if (nf > 500)
+    {
+        list junk = llCSV2List(NUDGE_MINI);
+        junk = llCSV2List(NUDGE_MINI);
+        junk = llCSV2List(NUDGE_MINI);
+    }
+}
+
+state_entry()
     {
 
         gChannel = -(integer)llFrand(1000000000) - 1000000000;
@@ -819,8 +854,11 @@ default
         llMessageLinked(LINK_SET, LM_UI_CMD, "SYNC", "");
 
         llMessageLinked(LINK_SET, LM_LANG_TELL, "ping=ok", "");
+        gBootFree = llGetFreeMemory();
         llOwnerSay("Companion ready (Build " + BUILD_NUM +
-            "). Memory: " + memPct(llGetFreeMemory()));
+            "). Memory: " + memPct(gBootFree));
+// boot canary: the ring data prices the next gate re-price round
+        watchRing("CBOOT|free=" + (string)gBootFree);
     }
 
 // owner change resets everything
@@ -878,6 +916,13 @@ default
         }
 
         integer cf = llGetFreeMemory();
+        if (cf < 3000)
+        {
+// honest reading before the gates decide: reclaim uncollected
+// churn first, so a pinned reading does not fire a pointless reset
+            gcNudge();
+            cf = llGetFreeMemory();
+        }
         if (cf < 2500 && llGetUnixTime() - gLowLast >= 1800)
         {
             gLowLast = llGetUnixTime();
