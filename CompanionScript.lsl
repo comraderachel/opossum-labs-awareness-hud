@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 122326107).
+// (build 122326108).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -33,7 +33,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "122326107";
+string BUILD_NUM = "122326108";
 
 string HUD_VERSION = "1.1";
 
@@ -42,6 +42,9 @@ integer ERR_LOG_SLOTS = 10;
 integer DBG_SLOTS = 24;
 
 integer CDBG_SLOTS = 8;
+
+// keep in sync with CoreScript HB_STALE (watchdog threshold)
+integer HB_STALE = 120;
 
 integer ENC_MAX = 50;
 
@@ -67,6 +70,8 @@ integer gLowLast = 0;
 integer gHealLast = 0;
 
 integer gBootFree;
+integer gChbSent;
+integer gCoreHbRead;
 
 integer gCoreWatch;
 
@@ -869,23 +874,28 @@ state_entry()
             llResetScript();
     }
 
-// every 2 s: heartbeat, menu expiries, Core watchdog, low-water
-// report, self-heal gate
+// every 5 s (0.5 s while the Core watchdog blinks): menu expiries
+// and gates every tick, heartbeat and Core watchdog at 15 s
     timer()
     {
 
         integer now = llGetUnixTime();
 
-        llLinksetDataWrite(P + "chb", (string)now);
+        if (now - gChbSent >= 15)
+        {
+            gChbSent = now;
+            llLinksetDataWrite(P + "chb", (string)now);
+        }
 
         if (gTickLast != 0 && now - gTickLast > 60)
             gWatchGrace = now + 30;
         gTickLast = now;
-        if (now >= gWatchGrace)
+        if (now >= gWatchGrace && now - gCoreHbRead >= 15)
         {
+            gCoreHbRead = now;
             integer cb = (integer)llLinksetDataRead(P + "corehb");
 // Core watchdog: a dead Core cannot report itself
-            if (!gCoreWatch && cb != 0 && now - cb > 120)
+            if (!gCoreWatch && cb != 0 && now - cb > HB_STALE)
             {
                 gCoreWatch = TRUE;
                 llSetTimerEvent(0.5);
@@ -893,7 +903,7 @@ state_entry()
                 watchRing("corewatch: corehb stale " +
                     (string)(now - cb) + "s");
             }
-            else if (gCoreWatch && (cb == 0 || now - cb <= 120))
+            else if (gCoreWatch && (cb == 0 || now - cb <= HB_STALE))
             {
                 gCoreWatch = FALSE;
                 llSetTimerEvent(5);

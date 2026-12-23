@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Core Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121526106).
+// (build 122326108).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -29,6 +29,7 @@ integer BUSY_TIMEOUT = 180;
 
 integer SLOW_FETCH = 30;
 
+// keep in sync with CompanionScript HB_STALE (watchdog threshold)
 integer HB_STALE = 120;
 
 integer CAP_FULL = 60;
@@ -42,7 +43,7 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "121526106";
+string BUILD_NUM = "122326108";
 
 integer CDBG_SLOTS = 8;
 
@@ -105,6 +106,7 @@ integer gFailLast;
 integer gLitState;
 
 integer gHbCore = 0;
+integer gCoreHbSent;
 
 integer gStallGrace = 0;
 
@@ -679,7 +681,7 @@ string failNames(integer mask)
 checkFailures(integer now)
 {
 
-    if (gFailLast != 0 && now - gFailLast < 5)
+    if (gFailLast != 0 && now - gFailLast < 15)
         return;
     gFailLast = now;
 
@@ -913,7 +915,8 @@ default
 
     }
 
-// every 5 s (0.5 s while blinking): heartbeat, gap record, light, failure sweep
+// every 5 s (0.5 s while blinking): gap record and light every tick;
+// heartbeat, stall watch and failure sweep at 15 s
     timer()
     {
         integer now = llGetUnixTime();
@@ -930,21 +933,27 @@ default
             gStallGrace = now + 30;
         gHbCore = now;
 
-        llLinksetDataWrite(P + "corehb", (string)now);
+// round 108: heartbeat, stall watch and failure sweep at 15 s.
+// Gap record and light work stay on the fast timer.
+        if (now - gCoreHbSent >= 15)
+        {
+            gCoreHbSent = now;
 
-        if (now > gStallGrace &&
+            llLinksetDataWrite(P + "corehb", (string)now);
+
+            if (now > gStallGrace &&
             llGetInventoryType(DATA_SCRIPT_NAME) == INVENTORY_SCRIPT)
         {
             if (llGetScriptState(DATA_SCRIPT_NAME))
             {
                 integer hb = (integer)llLinksetDataRead(P + "hb");
-                if (hb != 0 && now - hb > 120 && !gStalled)
+                if (hb != 0 && now - hb > HB_STALE && !gStalled)
                 {
                     gStalled = TRUE;
 
                     cDbg("STALL", "stale=" + (string)(now - hb) + "s");
                 }
-                else if (gStalled && (hb == 0 || now - hb <= 120))
+                else if (gStalled && (hb == 0 || now - hb <= HB_STALE))
                 {
                     gStalled = FALSE;
 
@@ -953,7 +962,8 @@ default
             }
         }
 
-        checkFailures(now);
+            checkFailures(now);
+        }
         lightTick(now);
     }
 

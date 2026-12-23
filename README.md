@@ -18,10 +18,10 @@ memory only. No external services, no backend, nothing leaves the object.
 
 | File | Role | Build |
 |---|---|---|
-| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 121526106 |
-| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch, Watch+ picker, update check | 121526106 |
-| `RegistrarScript.lsl` | Arrival lookups, List All, census, self-heal | 121526105 |
-| `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 122326107 |
+| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 122326108 |
+| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch, Watch+ picker, update check | 122326108 |
+| `RegistrarScript.lsl` | Arrival lookups, List All, census, self-heal | 122326108 |
+| `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 122326108 |
 | `HelpNotecard.txt` | In-world help notecard | v1.1 |
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid
@@ -177,12 +177,20 @@ every guard nudges the collector before reading. Copy this pattern if
 you copy nothing else.
 
 Liveness is a design, not an afterthought. Every script publishes a
-heartbeat to linkset data every timer pass. Core sweeps the three
-workers; the Companion watches Core (a dead Core cannot report itself);
-whoever notices, the power light tells the wearer. The Registrar and
-Companion reset themselves when free memory drops below their floors and
-all work is quiet - the quiescence gates matter, a reset mid-listing
-would be worse than low memory.
+heartbeat to linkset data on a 15 second cadence (10 seconds for the
+Registrar), independent of its work timer; Core sweeps the three
+workers on the same cadence, and the Companion watches Core (a dead
+Core cannot report itself). The stale threshold is 120 seconds, one
+named constant mirrored in Core and Companion, so a frozen script is
+reported within about two and a half minutes. The Data script's 2
+second detection sweep is separate and unchanged, and the Registrar's
+housekeeping timer is adaptive: 2 seconds while work is in flight,
+10 seconds idle. Whoever notices, the power light tells the wearer.
+The Registrar and Companion reset themselves when free memory drops
+below their floors and all work is quiet - the quiescence gates matter,
+a reset mid-listing would be worse than low memory. The Companion reads
+free memory only after a garbage-collection nudge (r107), so uncollected
+churn alone no longer fires a reset.
 
 Invariants to respect when editing:
 
@@ -192,6 +200,8 @@ Invariants to respect when editing:
 - Flush listing output at 10 lines or 900 bytes (llOwnerSay caps at 1024).
 - The four scripts are pasted as a matched set; keep build stamps in sync
   and read them back from Status Check after pasting.
+- Heartbeat cadences and `HB_STALE` are a matched set across scripts;
+  change them together, never in one script alone.
 
 ## Documentation
 

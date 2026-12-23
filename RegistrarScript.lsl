@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Registrar Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121526105).
+// (build 122326108).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -25,7 +25,7 @@ string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
 string MSG_CENSUS_MEM = "Too little free memory to count this region safely right now - try again when it is quieter.";
-string BUILD_NUM = "121526105";
+string BUILD_NUM = "122326108";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -100,6 +100,8 @@ string gCensusSrc = "A";
 integer gCensusBlocked = 0;
 
 integer gHealLast = 0;
+integer gRhbSent;
+integer gFastTimer;
 
 string memPct(integer freeBytes)
 {
@@ -823,17 +825,22 @@ default
         llMessageLinked(LINK_SET, LM_UI_CMD, "SYNC", "");
 
         llMessageLinked(LINK_SET, LM_EVENT, "BUSY|0", "");
-        llSetTimerEvent(2);
+    // round 108: idle cadence 10 s, fast 2 s while work is in flight
+    llSetTimerEvent(10);
     }
 
-// every 2 s: heartbeat, stale purge, partial flush, census deadline,
-// self-heal gate
+// adaptive: 2 s while work is in flight, 10 s idle. Heartbeat at
+// 10 s, stale purge, partial flush, census deadline, self-heal gate
     timer()
     {
 
         integer now = llGetUnixTime();
 
-        llLinksetDataWrite(P + "rhb", (string)now);
+        if (now - gRhbSent >= 10)
+        {
+            gRhbSent = now;
+            llLinksetDataWrite(P + "rhb", (string)now);
+        }
 
         integer i;
         integer errStale = 0;
@@ -971,6 +978,19 @@ default
                 llResetScript();
             }
         }
+
+// adaptive cadence: fast while work is in flight, slow when idle
+        if (llGetListLength(gPending) > 0 || gScanCount > 0 ||
+            gCensusLeft > 0 || gCensusQueued != 0)
+        {
+            gFastTimer = TRUE;
+            llSetTimerEvent(2);
+        }
+        else
+        {
+            gFastTimer = FALSE;
+            llSetTimerEvent(10);
+        }
     }
 
 // reply routing by row kind
@@ -1023,6 +1043,14 @@ default
 // SCAN, REBASE, RESET, CENSUS, LOOK, NEAR requests
     link_message(integer sender_num, integer num, string str, key id)
     {
+// work arrived while idle: wake the fast cadence at once. Only the
+// idle-to-fast transition resets the timer, so a message flood
+// cannot starve housekeeping.
+        if (!gFastTimer)
+        {
+            gFastTimer = TRUE;
+            llSetTimerEvent(2);
+        }
         if (num == LM_SWEEP_ASK)
         {
             if (str == "SCAN")

@@ -7,6 +7,31 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 122326108 - round 108, 2026-12-23
+
+Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl,
+CompanionScript.lsl
+
+- Changed: script heartbeats and the failure sweep now run at a 15
+  second cadence instead of every 2-5 seconds (10 seconds for the
+  Registrar). The 120 second stale threshold is unchanged, so a
+  frozen script is reported within about two and a half minutes
+  instead of two. Idle linkset-data traffic drops by roughly 75-80
+  percent, lowering heap churn in all four scripts. The Data
+  script's 2 second detection sweep is untouched.
+- Changed: the Registrar's housekeeping timer is adaptive: 2 seconds
+  while a listing or census is in flight, 10 seconds idle, waking to
+  the fast cadence the moment work arrives. A message flood cannot
+  starve housekeeping, because only the idle-to-fast transition
+  resets the timer.
+- Changed: the watchdog threshold is one named constant (HB_STALE)
+  mirrored in the Core and Companion with keep-in-sync comments, and
+  the watchdog ownership matrix is documented in ARCHITECTURE.md.
+  No behavior change.
+- Note for builders: paste all four scripts together. The Companion
+  at this build includes the round-107 changes, so a unit still on
+  121426101 can paste this set directly.
+
 ## Build 122326107 - round 107, 2026-12-23
 
 Changed: CompanionScript.lsl

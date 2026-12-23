@@ -135,7 +135,7 @@ Status: quick summary of on/off, Area (where the HUD is
   watching), watch count, and a warning naming any script
   that has stopped (all quiet when every script is
   healthy). The line ends with the build number
-  (e.g. "Build:121426096") - quote it when reporting an
+  (e.g. "Build:122326108") - quote it when reporting an
   issue. (Memory is NOT here
   anymore - use Settings > Debug > Status Check for that.)
 Settings: opens the settings submenu (below).
@@ -176,7 +176,7 @@ Debug: opens the diagnostics submenu:
   version, your current settings, the private chat channel,
   the reseat channel, the linkset-data space, and one
   memory line for each of the four scripts, each as
-  "N free (P% used) | Build: 121426096". Each script
+  "N free (P% used) | Build: 122326108". Each script
   carries its own build number, and a current release
   often mixes them - four different numbers is normal.
   Settings > Update is the check that says whether your

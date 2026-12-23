@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Data Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 121526106).
+// (build 122326108).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -34,7 +34,7 @@ integer LM_MEM_ASK = 19036;
 integer LM_MEM_TELL = 19037;
 
 string P = "SMH.";
-string BUILD_NUM = "121526106";
+string BUILD_NUM = "122326108";
 
 integer ERR_LOG_SLOTS = 10;
 
@@ -144,6 +144,7 @@ string gUpdBody = "";
 integer gUpdNeed = 0;
 
 integer gHb = 0;
+integer gHbSent;
 
 integer gSweepSec;
 
@@ -887,7 +888,12 @@ default
         }
         gHb = now;
 
-        llLinksetDataWrite(P + "hb", (string)now);
+// round 108: heartbeat at 15 s; the 2 s sweep itself is untouched
+        if (now - gHbSent >= 15)
+        {
+            gHbSent = now;
+            llLinksetDataWrite(P + "hb", (string)now);
+        }
 
         if (prevHb != 0 && prevHb >= gWearT && now - prevHb >= 15)
         {
