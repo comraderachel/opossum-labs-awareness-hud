@@ -2,7 +2,7 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 106 (build 121526106), Data 106 (121526106), Registrar 105 (121526105), Companion 107 (122326107), all v1.1.
+Current rounds: Core 108 (build 122326108), Data 108 (122326108), Registrar 108 (122326108), Companion 108 (122326108), all v1.1.
 
 ## The Big Picture
 
@@ -14,10 +14,10 @@ flowchart TB
   region["Region: agent list, dilation"]
   ds["Dataserver: born dates, payment status"]
   repo["Repo: the VERSION file"]
-  core["Core r106: settings, watch list, persistence, power light, failure sweep"]
-  data["Data r106: detection engine, sweeps, watch alerts, Watch+ picker, update check"]
-  reg["Registrar r105: arrival lookups, List All, census"]
-  comp["Companion r107: menus, dialogs, every chat line, encounters"]
+  core["Core r108: settings, watch list, persistence, power light, failure sweep"]
+  data["Data r108: detection engine, sweeps, watch alerts, Watch+ picker, update check"]
+  reg["Registrar r108: arrival lookups, List All, census"]
+  comp["Companion r108: menus, dialogs, every chat line, encounters"]
   subgraph lsd["Linkset data bus, SMH. prefix"]
     prefs["settings: owner, enabled, scope, range, ping, lastpt, cap"]
     watch["watch list CSV"]
@@ -64,9 +64,9 @@ The two safety loops worth calling out:
 - Core sweeps the three worker heartbeats (`hb`, `rhb`, `chb`); a stale one fails the power light to a red blink and writes a failure ring entry.
 - The Companion watches Core the same way (`corehb`, stale after 120 seconds) because a dead Core cannot report itself. Whoever notices, the wearer sees the light.
 
-## Core Script (r106) - settings, watch list, power light, language map
+## Core Script (r108) - settings, watch list, power light, language map
 
-The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It publishes the language map at boot as one linkset-data key per language code. It relays the update check to the Data Script on LM_SWEEP_ASK: r105 hosted the check here and the Core booted at 432 bytes free under it, so r106 returned the Core to its r102 body. It never touches the in-world dataserver. It lives in the root prim by necessity: clicks on the unscripted button prims fall through to the root prim, so the Core only receives them from there. It never writes the setup marker: the Companion owns it, and a Core overwrite after a Wipe re-armed the welcome on a later self-heal (r96 field report).
+The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It publishes the language map at boot as one linkset-data key per language code. It relays the update check to the Data Script on LM_SWEEP_ASK: r105 hosted the check here and the Core booted at 432 bytes free under it, so r106 returned the Core to its r102 body. It never touches the in-world dataserver. It lives in the root prim by necessity: clicks on the unscripted button prims fall through to the root prim, so the Core only receives them from there. It never writes the setup marker: the Companion owns it, and a Core overwrite after a Wipe re-armed the welcome on a later self-heal (r96 field report). Since r108 the heartbeat, stall watch and failure sweep run at 15 seconds rather than every timer pass; the gap record and power light stay on the 5 second timer, and the watchdog threshold is the named constant `HB_STALE`, mirrored in the Companion with a keep-in-sync comment.
 
 ```mermaid
 flowchart TD
@@ -101,9 +101,9 @@ stateDiagram-v2
 
 Reseat recovery: `lastpt` records the panel position and the reseat command rebuilds the default placement. The Core publishes the owner-stable reseat channel to `SMH.resetchan` at boot, and Status Check prints it as the Reseat field; the menu Channel line is a different, per-boot random channel.
 
-## Data Script (r106) - the detection engine, the Watch+ picker, the update check
+## Data Script (r108) - the detection engine, the Watch+ picker, the update check
 
-One timer, one sweep loop, no dataserver. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing. Since r105 it also serves the Watch+ picker: the nearest-people dialog, Manual Add, and the paste-a-key box run here on the script with the most headroom, on the picker's own random channel. Since r106 it runs the manual update check too, fetching the repo VERSION file over HTTP and collecting the other three scripts' memory TELLs, because the check costs about 6 K of Mono bytecode wherever it lives and only this script boots deep enough to shrug at it.
+One timer, one sweep loop, no dataserver. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing. Since r105 it also serves the Watch+ picker: the nearest-people dialog, Manual Add, and the paste-a-key box run here on the script with the most headroom, on the picker's own random channel. Since r106 it runs the manual update check too, fetching the repo VERSION file over HTTP and collecting the other three scripts' memory TELLs, because the check costs about 6 K of Mono bytecode wherever it lives and only this script boots deep enough to shrug at it. Since r108 the heartbeat write is throttled to 15 seconds; the 2 second sweep itself is unchanged.
 
 ```mermaid
 flowchart TD
@@ -141,9 +141,9 @@ stateDiagram-v2
 
 Everything above flows out as events and notes; the Registrar does the actual account lookups, so a slow dataserver never stalls detection.
 
-## Registrar Script (r105) - lookups, listings, census
+## Registrar Script (r108) - lookups, listings, census
 
-The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All of its row-pipeline request kinds share one pipeline with memory guards priced against live population with reserves anchored to the boot floor. The adopt census parks while the arrival pipeline is busy and the timer starts it once the pipeline drains; since r105 even the region list build is guarded - the census refuses to build its list unless roughly 150 bytes per present agent plus the boot reserve are free, because r104 collided 20 seconds after boot building an unguarded list, and a manual Summary says so in chat when it refuses. Born dates are cached in linkset data, one key per avatar seen: a known person costs no born ask on arrival or census, a census over known people lands instantly, and the cache family is pool-bounded and cleared by Wipe. Every internal cap is priced against the same floor - arrival rows at 400 bytes each with a minimum of 1, request-table rows at 160 bytes - so a thin boot degrades arrivals to honest partial entries instead of colliding. The Watch+ picker moved out in r105 and the manual update check followed in r106 (both to Data); a helper-extraction diet tried in r103 was reverted in r104 when the field floor showed Mono's per-function overhead costs more than the dedupe saves.
+The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All of its row-pipeline request kinds share one pipeline with memory guards priced against live population with reserves anchored to the boot floor. The adopt census parks while the arrival pipeline is busy and the timer starts it once the pipeline drains; since r105 even the region list build is guarded - the census refuses to build its list unless roughly 150 bytes per present agent plus the boot reserve are free, because r104 collided 20 seconds after boot building an unguarded list, and a manual Summary says so in chat when it refuses. Born dates are cached in linkset data, one key per avatar seen: a known person costs no born ask on arrival or census, a census over known people lands instantly, and the cache family is pool-bounded and cleared by Wipe. Every internal cap is priced against the same floor - arrival rows at 400 bytes each with a minimum of 1, request-table rows at 160 bytes - so a thin boot degrades arrivals to honest partial entries instead of colliding. The Watch+ picker moved out in r105 and the manual update check followed in r106 (both to Data); a helper-extraction diet tried in r103 was reverted in r104 when the field floor showed Mono's per-function overhead costs more than the dedupe saves. Since r108 the housekeeping timer is adaptive: 2 seconds while a listing, census or pipeline is in flight and 10 seconds idle, waking to the fast cadence the moment a link message arrives. Only the idle-to-fast transition resets the timer, so a message flood cannot starve housekeeping, and the heartbeat write is throttled to 10 seconds.
 
 ```mermaid
 flowchart TD
@@ -171,7 +171,7 @@ stateDiagram-v2
   SelfHeal --> Boot : llResetScript, at most once per 600 s, stamp read back at boot
 ```
 
-## Companion Script (r107) - menus, dialogs, the text valve
+## Companion Script (r108) - menus, dialogs, the text valve
 
 Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, the welcome flow, the encounter log, the update verdicts, and the self-heals. The welcome dialog expires after 60 seconds: an ignored welcome no longer blocks the self-heal gate. Since r107 the encounter-log dedup scans backwards from the newest slot and stops at the first entry older than 24 hours (the ring is chronological, so the answer is identical to the old 50-slot scan at a fraction of the reads), a garbage-collection nudge precedes every low-memory and self-heal reading, and each boot records its free memory as a CBOOT ring entry to price the next gate round.
 
@@ -204,7 +204,7 @@ stateDiagram-v2
 
 Alongside the menu tree, the timer runs three standing jobs:
 
-- Core watchdog: `corehb` over 120 seconds stale means Core is dead or hung, so the Companion takes the power light and blinks red itself, with a `corewatch` ring entry.
+- Core watchdog: `corehb` over `HB_STALE` (120 seconds) stale means Core is dead or hung, so the Companion takes the power light and blinks red itself, with a `corewatch` ring entry. Since r108 the watchdog reads on a 15 second cadence rather than every timer pass.
 - Low-water self-report: under a free-memory threshold it says so, throttled to once per 30 minutes. Since r107 the reading is taken after a garbage-collection nudge, so uncollected churn alone no longer trips it.
 - Self-heal: under 2,000 free at a quiescent moment (no typed-input mode, no pending Watch+ safety net, no welcome flow active or scheduled, no live Core watchdog) it writes a `selfheal` ring entry and resets itself - at most once per 600 s. The stamp lives in `SMH.cheal` and is read back at boot, so the limit survives the reset it gates. The 2,000 byte line itself is unchanged since r107; the CBOOT ring entries collect the boot data for the round that re-prices it.
 
@@ -265,11 +265,15 @@ Linkset data keys (`SMH.*`), the only durable state:
 | bd.* | Registrar | born-date cache, one key per avatar seen; pool-bounded, Wipe clears the family |
 | setup | Companion | welcome done marker, deleted by Wipe |
 | cap | Data | tracking cap, read for busy-context lines |
-| corehb, hb, rhb, chb | each script | liveness heartbeats, the failure sweep and watchdog read them |
+| corehb, hb, rhb, chb | each script | liveness heartbeats at 15 s (Registrar 10 s) since r108; the failure sweep and watchdog read them, stale threshold `HB_STALE` = 120 s mirrored in Core and Companion |
 | gap, coregap, starve | Core, Data | freeze and starvation diagnostics |
 | dlog, cdbg, rdbg, dbg | each script | debug ring entries |
 | err0 to err9, errNext | Core, Data, Registrar | error ring, ten slots |
 | enc, encdays | Companion | encounter log and retention |
 | lang.* (38 keys) | Core | one key per language code, its full display name; the Registrar caches what it reads |
+
+### Watchdog ownership (r108)
+
+Core's failure sweep watches Data (`hb`), the Registrar (`rhb`) and the Companion (`chb`); Core also runs a Data stall watch on `hb`. The Companion watches Core (`corehb`), the only position from which a dead Core can be reported. All thresholds are `HB_STALE` = 120 seconds, one named constant mirrored in Core and Companion with keep-in-sync comments. Worst-case notice latency is about 135 seconds plus sweep granularity, against roughly 125 before r108.
 
 <!-- ARCHITECTURE.md mirrors the awareness-hud-architecture canvas. Update this file when script rounds or flows change. -->
