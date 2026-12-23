@@ -21,7 +21,7 @@ memory only. No external services, no backend, nothing leaves the object.
 | `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 122326108 |
 | `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch, Watch+ picker, update check | 122326108 |
 | `RegistrarScript.lsl` | Arrival lookups, List All, census, self-heal | 122326108 |
-| `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 122326108 |
+| `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 122326109 |
 | `HelpNotecard.txt` | In-world help notecard | v1.1 |
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid
@@ -186,11 +186,14 @@ reported within about two and a half minutes. The Data script's 2
 second detection sweep is separate and unchanged, and the Registrar's
 housekeeping timer is adaptive: 2 seconds while work is in flight,
 10 seconds idle. Whoever notices, the power light tells the wearer.
-The Registrar and Companion reset themselves when free memory drops
-below their floors and all work is quiet - the quiescence gates matter,
-a reset mid-listing would be worse than low memory. The Companion reads
-free memory only after a garbage-collection nudge (r107), so uncollected
-churn alone no longer fires a reset.
+The Registrar resets when free memory has halved against its boot floor.
+The Companion resets below 2,000 free and below half its CBOOT reading;
+its low report requires below 2,500 and a drop of more than 25%. Both
+reset only when all work is quiet - the quiescence gates matter, a reset
+mid-listing would be worse than low memory. The Companion reads free
+memory only after a garbage-collection nudge (r107), so uncollected
+churn alone no longer fires a reset. Since r109 a fresh Companion boot
+cannot trip either relative gate.
 
 Invariants to respect when editing:
 
@@ -198,8 +201,11 @@ Invariants to respect when editing:
 - The watch mirror holds CSV strings, not keys - cast before matching.
 - Fetches run in capped waves; never hold a whole region in one list.
 - Flush listing output at 10 lines or 900 bytes (llOwnerSay caps at 1024).
-- The four scripts are pasted as a matched set; keep build stamps in sync
-  and read them back from Status Check after pasting.
+- Paste changed scripts as a matched set. Per-script build stamps can
+  differ; read them back from Status Check and use Settings > Update to
+  compare each one with VERSION.
+- User functions are defined above `default`; only event handlers live
+  inside it. Audit function placement, not just brace balance.
 - Heartbeat cadences and `HB_STALE` are a matched set across scripts;
   change them together, never in one script alone.
 
@@ -248,11 +254,11 @@ linkset.
 
 The code - the four .lsl scripts - is MPL-2.0. See LICENSE for
 the full text. The scripts carry the standard per-file notice in their
-headers. If you redistribute a script, it must remain full permission
-and source-visible; anything you build around it in the product
-carries no such requirement. Keep the license headers intact and
-point recipients at this repository for the source - the help
-notecard already does.
+headers.
+The script is MPL-2.0 and must remain full permission and source-visible if you redistribute it.
+Anything you build around it in the product carries no such requirement.
+Keep the license headers intact and point recipients at this repository
+for the source - the help notecard already does.
 
 The help notecard text is documentation, not code, and is separately
 licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA

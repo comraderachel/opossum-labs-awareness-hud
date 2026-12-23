@@ -7,6 +7,24 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 122326109 - round 109, 2026-12-23
+
+Changed: CompanionScript.lsl
+
+- Fixed: the round-108 repo file placed `gcNudge()` inside the
+  `default` state, where LSL permits only event handlers. The function
+  is now above `default` with the other helpers. Its logic is unchanged.
+- Changed: the low-memory report now requires below 2,500 free AND a
+  drop of more than 25% from the CBOOT reading. Self-heal requires
+  below 2,000 free AND a drop of more than 50% from CBOOT. A fresh boot
+  cannot trip either relative gate. The absolute caps, GC nudge,
+  quiescence checks, and 1,800/600 second throttles are unchanged.
+- Field data: round 108 booted at 1,542, 1,584 and 2,262 free. The old
+  low report fired at the 2,262 boot, and Status Check later read 1,876,
+  inside the old absolute self-heal line without a meaningful drop.
+- Note for builders: paste Companion 122326109 only. Core, Data and
+  Registrar remain at 122326108. No memory diet is included.
+
 ## Build 122326108 - round 108, 2026-12-23
 
 Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl,

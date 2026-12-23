@@ -1,13 +1,13 @@
 // Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 122326108).
+// (build 122326109).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// The script is MPL-2.0 and must remain full permission and
-// source-visible if you redistribute it.
+// The script is MPL-2.0 and must remain full permission and source-visible
+// if you redistribute it.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script is the wearer's interface: every menu, every dialog and
@@ -33,7 +33,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "122326108";
+string BUILD_NUM = "122326109";
 
 string HUD_VERSION = "1.1";
 
@@ -807,11 +807,7 @@ integer findPowerLink()
     return LINK_ROOT;
 }
 
-// ---------- events ----------
-default
-{
-// boot: reload every mirror from linkset data
-    // force Mono's lazy GC so free-memory readings are honest.
+// force Mono's lazy GC so free-memory readings are honest.
 // Same medicine Data (r74) and the Registrar (r79) carry.
 gcNudge()
 {
@@ -831,6 +827,10 @@ gcNudge()
     }
 }
 
+// ---------- events ----------
+default
+{
+// boot: reload every mirror from linkset data
 state_entry()
     {
 
@@ -933,7 +933,10 @@ state_entry()
             gcNudge();
             cf = llGetFreeMemory();
         }
-        if (cf < 2500 && llGetUnixTime() - gLowLast >= 1800)
+// low report: the absolute ceiling AND a 25% drop from this boot.
+// A thin boot must not report low merely because its floor is low.
+        if (cf < 2500 && cf * 4 < gBootFree * 3 &&
+            llGetUnixTime() - gLowLast >= 1800)
         {
             gLowLast = llGetUnixTime();
             integer i = (integer)llLinksetDataRead(P + "errNext");
@@ -950,12 +953,16 @@ state_entry()
             llLinksetDataWrite(P + "errNext", (string)i);
         }
 
-// self-heal: below 2000 free at a quiescent moment, reset - but at
-// most once per 600 s. The timestamp is written to linkset data and
-// read back at boot: a plain global re-arms on every reset (the r94
-// field log caught looped resets 2 s apart), so the stamp must
-// survive the reset it gates
-        if (cf < 2000 && gMode == 0 && gPickDue == 0 &&
+// self-heal: below 2000 free AND below half this boot's floor,
+// at a quiescent moment, at most once per 600 s. The relative gate
+// cannot fire on a fresh boot; the r108 field log caught the old
+// absolute line firing at 1542/1584 boot and again at 1876 after a
+// 2262 boot. The timestamp is written to linkset data and read back
+// at boot: a plain global re-arms on every reset (the r94 field log
+// caught looped resets 2 s apart), so the stamp must survive the
+// reset it gates
+        if (cf < 2000 && cf * 2 < gBootFree &&
+            gMode == 0 && gPickDue == 0 &&
             !gWelcome && gSetupDue == 0 && !gCoreWatch &&
             now - gHealLast >= 600)
         {
