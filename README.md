@@ -10,7 +10,7 @@ Second Life's own dataserver.
 - Arrival announcements with age, payment status, language and flags
 - Watch list with region-wide enter/leave alerts and a sound ping
 - Scripted-agent detection and census counting
-- List All, direct Manual Add by UUID, region census summary
+- List All, direct Watch+ by UUID, region census summary
 - Parcel / radius / region scope, power button, in-world help notecard
 - Self-monitoring: heartbeats, failure sweep, self-healing memory resets
 - Status Check memory and build report; compare builds with VERSION
@@ -22,18 +22,17 @@ Second Life's own dataserver.
 | `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 122326108 |
 | `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 122526111 |
 | `RegistrarScript.lsl` | Arrival lookups, List All, census, self-heal | 122326108 |
-| `CompanionScript.lsl` | Menus, dialogs, all chat output, Manual Add, Core watchdog, self-heal | 122526111 |
+| `CompanionScript.lsl` | Menus, dialogs, all chat output, Watch+, Core watchdog, self-heal | 122526112 |
 | `HelpNotecard.txt` | In-world help notecard | v1.1 |
 
-Current patch: Data and Companion 122526111 remove the encounter log,
-debug-log reader, nearest-avatar Watch+ picker, and manual update check
-after genuine Companion memory collapses. Data keeps the round-110 fix
-for a duplicate parcel census on a fresh owner or rewear. Units already
-running Core 122326108 and Registrar 122326108 paste Data and Companion
-together; do not paste either one alone. New builds paste all four
-scripts from the table above. Source byte reductions are not Mono
-measurements; confirm the result with fresh boot and settled Status Check
-canaries.
+Current patch: Companion 122526112 renames the direct UUID add button
+Watch+ to pair with Watch-. Data 122526111, Core 122326108, and Registrar
+122326108 are unchanged. Round-111 units paste Companion 112 alone and
+replace the help notecard. Units on round 110 or earlier paste Data 111
+and Companion 112 together; do not paste either one alone for that
+upgrade. New builds paste all four scripts from the table above. The
+first round-111 field boot measured Data at 31,372 free and Companion at
+16,110 free; settled Status Check and the full field battery remain.
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid
 renders on GitHub).
@@ -46,10 +45,12 @@ renders on GitHub).
    live in any prim of the linkset; the Core rebuilds its default panel
    placement on boot.
 2. Create a new script in the object, paste one file into it, save, and
-   repeat for all four scripts. DataScript.lsl and CompanionScript.lsl
-   build 122526111 are a paired paste; never install either one alone.
-   Settings > Debug > Status Check prints each script's build number and
-   free memory. Compare the builds with VERSION to confirm what is running.
+   repeat for all four scripts. For an update, round-111 units paste only
+   CompanionScript.lsl build 122526112. Units on round 110 or earlier paste
+   DataScript.lsl build 122526111 and CompanionScript.lsl build 122526112
+   together. Settings > Debug > Status Check prints each script's build
+   number and free memory. Compare the builds with VERSION to confirm what
+   is running.
 3. Create a notecard, paste the help notecard text, and name it exactly
    `Awareness Hud Help` (the Core looks for this name).
 4. Wear the HUD. The first-time welcome flow walks you through the rest.
@@ -211,10 +212,10 @@ Invariants to respect when editing:
 - The watch mirror holds CSV strings, not keys - cast before matching.
 - Fetches run in capped waves; never hold a whole region in one list.
 - Flush listing output at 10 lines or 900 bytes (llOwnerSay caps at 1024).
-- Paste only the scripts changed in the round, except Data and Companion
-  build 122526111, which must always be pasted together. Per-script build
-  stamps can differ; read them back from Status Check and compare each
-  one with VERSION.
+- Paste only the scripts changed in the round. Round-111 units paste
+  Companion 122526112 alone; units on round 110 or earlier paste Data
+  122526111 and Companion 122526112 together. Per-script build stamps can
+  differ; read them back from Status Check and compare each one with VERSION.
 - User functions are defined above `default`; only event handlers live
   inside it. Audit function placement, global declarations, define-before-use,
   and every removed function's call sites, not just brace balance.
@@ -237,10 +238,11 @@ Invariants to respect when editing:
 - In busy regions the memory guards trip on purpose: List All answers
   with a short memory note until the region quiets down. The HUD degrades
   instead of intentionally exceeding its memory guards.
-- Manual Add requires an avatar UUID. Watch List shows clickable name
+- Watch+ requires an avatar UUID. Watch List shows clickable name
   links, not the raw UUID text; copy keys from a profile or ask the resident.
-- Round 111 reduced source size, but exact Mono savings require fresh boot
-  and settled in-world memory readings.
+- Round 111 reduced source size. The first fresh field boot measured Data
+  at 31,372 free and Companion at 16,110 free; settled in-world readings
+  and the full field battery are still required.
 - Under memory pressure the Data Script tracks fewer avatars and slows
   its sweep from 2 s to 10 s, and says so in chat.
 - On parcels that disallow scripts the HUD is dormant - no detection,

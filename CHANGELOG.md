@@ -6,6 +6,25 @@ the same round share one build number. Status Check (Settings > Debug)
 prints all four builds; compare them with this repository's VERSION file.
 Entries are newest first, and each entry lists only the scripts that changed.
 
+## Build 122526112 - round 112, 2026-12-25
+
+Changed: CompanionScript.lsl, HelpNotecard.txt
+
+- Changed: the direct UUID add button is now Watch+ instead of Manual Add,
+  pairing with Watch-. The menu listener changed with the label. The UUID
+  text box, ADD protocol, and watch-list behavior are unchanged; the removed
+  nearest-avatar picker is not restored.
+- Field data: the first round-111 boot reported Core 6,634 free, Data 31,372
+  free, Registrar 12,992 free, and Companion 16,110 free. Data gained 15,116
+  bytes and Companion gained 14,532 bytes against their pre-diet boot
+  readings. Core and Registrar matched their previous boots. These are fresh
+  Mono boot canaries, not settled Status Check readings. The same boot printed
+  one summary with 13 avatars, 1 scripted agent, 0 new accounts, and 0 watched.
+- Note for builders: a round-111 unit pastes Companion 122526112 alone and
+  replaces the help notecard. A unit on round 110 or earlier pastes Data
+  122526111 and Companion 122526112 together. Core and Registrar remain at
+  122326108. Settled Status Check readings and the full field battery remain.
+
 ## Build 122526111 - round 111, 2026-12-25
 
 Changed: CompanionScript.lsl, DataScript.lsl, HelpNotecard.txt
