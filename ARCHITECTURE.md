@@ -2,7 +2,7 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Everything durable lives in linkset data under the `SMH.*` prefix, so any script can reset without losing settings, the watch list, logs, or encounters.
 
-Current rounds: Core 108 (build 122326108), Data 108 (122326108), Registrar 108 (122326108), Companion 109 (122326109), all v1.1.
+Current rounds: Core 108 (build 122326108), Data 110 (122526110), Registrar 108 (122326108), Companion 109 (122326109), all v1.1.
 
 ## The Big Picture
 
@@ -15,7 +15,7 @@ flowchart TB
   ds["Dataserver: born dates, payment status"]
   repo["Repo: the VERSION file"]
   core["Core r108: settings, watch list, persistence, power light, failure sweep"]
-  data["Data r108: detection engine, sweeps, watch alerts, Watch+ picker, update check"]
+  data["Data r110: detection engine, sweeps, watch alerts, Watch+ picker, update check"]
   reg["Registrar r108: arrival lookups, List All, census"]
   comp["Companion r109: menus, dialogs, every chat line, encounters"]
   subgraph lsd["Linkset data bus, SMH. prefix"]
@@ -101,13 +101,13 @@ stateDiagram-v2
 
 Reseat recovery: `lastpt` records the panel position and the reseat command rebuilds the default placement. The Core publishes the owner-stable reseat channel to `SMH.resetchan` at boot, and Status Check prints it as the Reseat field; the menu Channel line is a different, per-boot random channel.
 
-## Data Script (r108) - the detection engine, the Watch+ picker, the update check
+## Data Script (r110) - the detection engine, the Watch+ picker, the update check
 
-One timer, one sweep loop, no dataserver. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing. Since r105 it also serves the Watch+ picker: the nearest-people dialog, Manual Add, and the paste-a-key box run here on the script with the most headroom, on the picker's own random channel. Since r106 it runs the manual update check too, fetching the repo VERSION file over HTTP and collecting the other three scripts' memory TELLs, because the check costs about 6 K of Mono bytecode wherever it lives and only this script boots deep enough to shrug at it. Since r108 the heartbeat write is throttled to 15 seconds; the 2 second sweep itself is unchanged.
+One timer, one sweep loop, no dataserver. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing. Since r105 it also serves the Watch+ picker: the nearest-people dialog, Manual Add, and the paste-a-key box run here on the script with the most headroom, on the picker's own random channel. Since r106 it runs the manual update check too, fetching the repo VERSION file over HTTP and collecting the other three scripts' memory TELLs, because the check costs about 6 K of Mono bytecode wherever it lives and only this script boots deep enough to shrug at it. Since r108 the heartbeat write is throttled to 15 seconds; the 2 second sweep itself is unchanged. Since r110 `state_entry` seeds `gParcelId` from the current parcel, so a fresh owner or rewear cannot run a second adopt census when the first parcel check would otherwise see a null ID. A genuine later parcel change still re-adopts and runs one census.
 
 ```mermaid
 flowchart TD
-  boot["state_entry: ask SYNC, rebase, start 2 s timer"] --> loop["Timer every 2 s"]
+  boot["state_entry: seed parcel ID, ask SYNC, start 2 s timer"] --> loop["Timer every 2 s"]
   loop --> agents["llGetAgentList region-wide"]
   agents --> scope["scope filter: parcel, radius, or region, plus tracking-cap ladder"]
   scope --> tight["memory tight: cap ladder narrows, N MEMPAUSE note, timer drops to 10 s"]
@@ -118,7 +118,7 @@ flowchart TD
   scope --> diff["arrival diff against the known pad"]
   diff -->|"new in scope"| look["LOOK key to the Registrar"]
   diff -->|"gone"| out["OUT event to Core"]
-  diff -->|"first pass in a new region"| census["CENSUS A to the Registrar, silent adopt"]
+  diff -->|"first pass in a new region or parcel"| census["CENSUS A to the Registrar, silent adopt"]
   loop -->|"NEAR ask from Companion"| pick["Watch+ dialog: top-10 nearest, Manual Add, own channel"]
   loop -->|"UPDCHK relay from Core"| upd["update check: HTTP fetch, collect memory TELLs, verdict to the Companion"]
   loop --> dilate["dilation watch: D low or D ok note"]

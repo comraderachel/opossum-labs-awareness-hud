@@ -7,6 +7,21 @@ prints all four builds, and Settings > Update compares them against this
 repository's VERSION file. Entries are newest first, and each entry lists
 only the scripts that changed.
 
+## Build 122526110 - round 110, 2026-12-25
+
+Changed: DataScript.lsl
+
+- Fixed: a fresh owner or rewear in parcel scope could run the adopt
+  census and then immediately run it again when the parcel check saw
+  an uninitialized parcel ID. Data now seeds that ID at boot, so the
+  first adopt produces one summary. A genuine later parcel change
+  still triggers its own census.
+- Field data: handing a round-108 Data / round-109 Companion HUD to an
+  alt produced two identical 19-avatar parcel summaries. Companion
+  booted at 2,144 free on build 122326109, above both relative gates.
+- Note for builders: paste Data 122526110 only. Core and Registrar
+  remain at 122326108, Companion at 122326109. No memory diet is included.
+
 ## Build 122326109 - round 109, 2026-12-23
 
 Changed: CompanionScript.lsl
