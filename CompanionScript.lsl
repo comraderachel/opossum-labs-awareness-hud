@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 122326109).
+// (build 122526111).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -11,8 +11,9 @@
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script is the wearer's interface: every menu, every dialog and
-// every chat line, plus the encounter log, the Core watchdog and
-// its own quiescent self-heal reset.
+// every chat line, plus the Core watchdog and its own quiescent self-heal
+// reset. Round 111 removes the encounter log, debug-ring reader, update
+// verdicts and nearest-avatar picker to restore memory headroom.
 
 // ---------- constants and globals ----------
 integer LM_LANG_ASK = 19024;
@@ -23,7 +24,6 @@ integer LM_MENU_OPEN = 19028;
 integer LM_UI_STATE = 19029;
 integer LM_UI_CMD = 19030;
 integer LM_WATCH_LIST = 19031;
-integer LM_SWEEP_ASK = 19034;
 
 integer LM_MEM_ASK = 19036;
 
@@ -33,22 +33,14 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "122326109";
+string BUILD_NUM = "122526111";
 
 string HUD_VERSION = "1.1";
 
 integer ERR_LOG_SLOTS = 10;
 
-integer DBG_SLOTS = 24;
-
-integer CDBG_SLOTS = 8;
-
 // keep in sync with CoreScript HB_STALE (watchdog threshold)
 integer HB_STALE = 120;
-
-integer ENC_MAX = 50;
-
-integer ENC_DAYS_DEFAULT = 30;
 
 string NUDGE_CSV = "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1";
 string NUDGE_MINI = "1,1,1,1,1,1,1,1,1,1";
@@ -58,8 +50,6 @@ integer gMode = 0;
 
 integer gModeExpiry = 0;
 integer gMenu = 0;
-
-integer gPickDue = 0;
 
 integer gRemPage;
 
@@ -231,109 +221,6 @@ string sltFromUnix(integer u)
 }
 
 // ---------- functions ----------
-// The encounter log is a ring in linkset data (SMH.enc).
-encPurge()
-{
-
-    integer now = llGetUnixTime();
-    integer limit = ENC_DAYS_DEFAULT * 86400;
-    integer i;
-    for (i = 0; i < ENC_MAX; i++)
-    {
-        string e = llLinksetDataRead(P + "enc" + (string)i);
-        if (e != "" && now - (integer)llList2String(
-            llParseStringKeepNulls(e, ["|"], []), 0) >= limit)
-            llLinksetDataDelete(P + "enc" + (string)i);
-    }
-}
-
-encLog(key id, string uri, integer automated)
-{
-
-    integer now = llGetUnixTime();
-    string region = llGetRegionName();
-// round 107: scan backwards from the newest slot and stop at the
-// first entry older than 24 h. The ring is chronological and dedup
-// only cares about 24 h, so older slots can never match. Same answer
-// as the old full 50-slot scan at a fraction of the reads.
-    integer nxt = (integer)llLinksetDataRead(P + "encNext");
-    if (nxt < 0 || nxt >= ENC_MAX)
-        nxt = 0;
-    integer i;
-    integer stop = 0;
-    for (i = 0; i < ENC_MAX && !stop; i++)
-    {
-        integer slot = (nxt - i + ENC_MAX) % ENC_MAX;
-        string e = llLinksetDataRead(P + "enc" + (string)slot);
-        if (e != "")
-        {
-            list f = llParseStringKeepNulls(e, ["|"], []);
-            if (now - (integer)llList2String(f, 0) >= 86400)
-                stop = 1;
-            else if (llSubStringIndex(llList2String(f, 1), (string)id) != -1 &&
-                llList2String(f, 2) == region)
-                return;
-        }
-    }
-    string parcel = "";
-    vector p = llList2Vector(llGetObjectDetails(id, [OBJECT_POS]), 0);
-    if (p != ZERO_VECTOR)
-        parcel = llList2String(llGetParcelDetails(p, [PARCEL_DETAILS_NAME]), 0);
-    integer slot = (integer)llLinksetDataRead(P + "encNext") + 1;
-    if (slot >= ENC_MAX || slot < 0)
-        slot = 0;
-    string entry = (string)now + "|" + uri + "|" + region + "|" + parcel;
-    if (automated)
-        entry += "|A";
-    llLinksetDataWrite(P + "enc" + (string)slot, entry);
-    llLinksetDataWrite(P + "encNext", (string)slot);
-}
-
-encShow()
-{
-
-    encPurge();
-    integer nxt = (integer)llLinksetDataRead(P + "encNext");
-    if (nxt < 0 || nxt >= ENC_MAX)
-        nxt = 0;
-    integer shown = 0;
-    string out = "";
-    integer i;
-    for (i = 1; i <= ENC_MAX; i++)
-    {
-        string e = llLinksetDataRead(
-            P + "enc" + (string)((nxt + i) % ENC_MAX));
-        if (e != "")
-        {
-            list f = llParseStringKeepNulls(e, ["|"], []);
-            string who = llList2String(f, 1);
-            if (llList2String(f, 4) == "A")
-                who += " [AUTOMATED AGENT]";
-            string line = sltFromUnix((integer)llList2String(f, 0)) +
-                " SLT - " + who + " - " + llList2String(f, 2);
-            if (llList2String(f, 3) != "")
-                line += " (" + llList2String(f, 3) + ")";
-            out += line + "\n";
-            shown++;
-            if (strBytes(out) > 750)
-            {
-                llOwnerSay(out);
-                out = "";
-            }
-        }
-    }
-    if (shown == 0)
-        llOwnerSay("Encounters: none recorded yet (kept " +
-            (string)ENC_DAYS_DEFAULT + " days).");
-    else
-    {
-        if (out != "")
-            llOwnerSay(out);
-        llOwnerSay("(" + (string)shown + " shown; kept " +
-            (string)ENC_DAYS_DEFAULT + " days, oldest dropped past 50 entries)");
-    }
-}
-
 string gapText(integer secs)
 {
 
@@ -344,8 +231,7 @@ string gapText(integer secs)
 }
 
 // the text valve: every worker code becomes one chat line
-// (A arrivals, L left, W watch, AE encounters, C census, D slowdown,
-// N notes, NR the Watch+ handshake)
+// (A arrivals, L left, W watch, C census, D slowdown, N notes)
 handleSay(string str, key id)
 {
 
@@ -360,11 +246,6 @@ handleSay(string str, key id)
                       llList2String(f, 4), llList2String(f, 5), llList2String(f, 6),
                       dist));
 
-        integer afl = (integer)llList2String(f, 6);
-        if (afl & 1)
-            encLog(id, llList2String(f, 2), TRUE);
-        else if (afl & 8)
-            encLog(id, llList2String(f, 2), FALSE);
     }
     else if (kind == "L")
     {
@@ -384,16 +265,7 @@ handleSay(string str, key id)
             t += " left the region.";
         llOwnerSay(t);
 
-        if (llGetListLength(f) > 3 &&
-            (llList2String(f, 2) == "1" || llList2String(f, 2) == "2"))
-            encLog((key)llList2String(f, 3), llList2String(f, 1), FALSE);
     }
-    else if (kind == "AE")
-    {
-
-        encLog((key)llList2String(f, 2), llList2String(f, 1), TRUE);
-    }
-
     else if (kind == "C")
     {
 
@@ -432,11 +304,6 @@ handleSay(string str, key id)
             llOwnerSay("Region speed recovered: " + llList2String(f, 2) +
                 "% of normal.");
     }
-    else if (kind == "NR")
-    {
-
-        gPickDue = 0;
-    }
     else if (kind == "N")
     {
 
@@ -463,55 +330,6 @@ handleSay(string str, key id)
         else if (code == "SUMSTOCK")
             llOwnerSay("Still taking stock of this region - try Summary again in a few seconds.");
 
-        else if (code == "UPD")
-        {
-            string u = llList2String(f, 2);
-            if (u == "OK")
-                llOwnerSay("Update check: your HUD matches the current " +
-                    "GitHub release - you are up to date.");
-            else if (u == "BUSY")
-                llOwnerSay("An update check is already running.");
-            else if (u == "ERR")
-                llOwnerSay("Update check: GitHub did not answer (status " +
-                    llList2String(f, 3) + ") - try again later.");
-            else
-            {
-                string t = "";
-                integer n = 0;
-                integer i;
-                for (i = 3; i < llGetListLength(f); i++)
-                {
-// keep nulls: a script missing from the check carries an EMPTY
-// build ("Name==current"), and llParseString2List drops the empty
-// element - the entry then failed the 3-part test and silently
-// vanished, printing "no differences found" (r93 field find)
-                    list e = llParseStringKeepNulls(llList2String(f, i), ["="], []);
-                    if (llGetListLength(e) == 3)
-                    {
-                        n += 1;
-                        if (t != "")
-                            t += ", ";
-                        if (llList2String(e, 1) == "")
-                            t += llList2String(e, 0) + " (not running)";
-                        else
-                            t += llList2String(e, 0) + " (yours " +
-                                llList2String(e, 1) + ", current " +
-                                llList2String(e, 2) + ")";
-                    }
-                }
-                if (n == 0)
-                    llOwnerSay("Update check: no differences found.");
-                else
-                {
-                    llOwnerSay("Update check: " + (string)n +
-                        " script(s) differ from the current GitHub release: " + t + ".");
-                    llOwnerSay("To update, edit the HUD, open the Contents " +
-                        "tab, paste the new code from " +
-                        "github.com/comraderachel/opossum-labs-awareness-hud, " +
-                        "or use marketplace redelivery.");
-                }
-            }
-        }
         else if (code == "PAUSE")
         {
 
@@ -571,9 +389,8 @@ showMainMenu()
     gMode = 0;
     gMenu = 0;
     llDialog(llGetOwner(), "Opossum Labs Awareness HUD v" + HUD_VERSION + "\n" + uiStatus(),
-        ["Summary", "List All", "Watch+",
-         "Watch-", "Watch List", "Encounters",
-         "Status", "Settings"],
+        ["Summary", "List All", "Manual Add",
+         "Watch-", "Watch List", "Status", "Settings"],
         gChannel);
 }
 
@@ -584,7 +401,7 @@ showSettingsMenu()
     gMenu = 1;
     llDialog(llGetOwner(),
         "Settings\n" + uiStatus(),
-        ["Area", "Debug", "Update", "Wipe", "Back"],
+        ["Area", "Debug", "Wipe", "Back"],
         gChannel);
 }
 
@@ -593,59 +410,10 @@ showDebugMenu()
 
     gMode = 0;
     gMenu = 7;
-    string dl = "OFF";
-    if (llLinksetDataRead(P + "dlog") == "1")
-        dl = "ON";
     llDialog(llGetOwner(),
-        "Diagnostics\nDebug Log: " + dl + "\n\n" +
-        "Status Check - version, settings, channel,\n" +
-        "linkset-data space, memory per script,\n" +
-        "recent errors and freeze notes.\n\n" +
-        "Debug Log - record boot numbers, memory\n" +
-        "snapshots and valve events to a ring.\n" +
-        "Dump Log - print the story, oldest first.",
-        ["Status Check", "Debug Log", "Dump Log", "Back"],
+        "Diagnostics\nStatus Check reports settings, memory, linkset data and recent errors.",
+        ["Status Check", "Back"],
         gChannel);
-}
-
-dumpDbg()
-{
-
-    llOwnerSay("Debug log - Data events:");
-    integer n = (integer)llLinksetDataRead(P + "dbgNext");
-    if (n < 0 || n >= DBG_SLOTS)
-        n = 0;
-    integer shown = 0;
-    integer k;
-    for (k = 0; k < DBG_SLOTS; k++)
-    {
-        string e = llLinksetDataRead(
-            P + "dbg" + (string)((n + k) % DBG_SLOTS));
-        if (e != "")
-        {
-            llOwnerSay("Debug log: " + e);
-            shown = shown + 1;
-        }
-    }
-    if (shown == 0)
-        llOwnerSay("Debug log: none recorded.");
-    llOwnerSay("Debug log - Core events:");
-    integer cn = (integer)llLinksetDataRead(P + "cdbgNext");
-    if (cn < 0 || cn >= CDBG_SLOTS)
-        cn = 0;
-    shown = 0;
-    for (k = 0; k < CDBG_SLOTS; k++)
-    {
-        string e = llLinksetDataRead(
-            P + "cdbg" + (string)((cn + k) % CDBG_SLOTS));
-        if (e != "")
-        {
-            llOwnerSay("Debug log: " + e);
-            shown = shown + 1;
-        }
-    }
-    if (shown == 0)
-        llOwnerSay("Debug log: none recorded.");
 }
 
 showAreaMenu()
@@ -706,15 +474,6 @@ finishSetup()
     llOwnerSay("Setup complete. Menu button: watch lists and settings; Help button: the full guide.");
 }
 
-showAddMenu()
-{
-
-    gMenu = 3;
-    gPickDue = llGetUnixTime() + 10;
-// 10 s safety net: a silent Registrar still gets an honest answer
-    llMessageLinked(LINK_SET, LM_SWEEP_ASK, "NEAR", "");
-}
-
 // Watch-: pages of six names
 showRemoveMenu()
 {
@@ -750,7 +509,7 @@ showRemoveMenu()
         buttons, gChannel);
 }
 
-// Encounters: prints the log from SMH.enc
+// Watch List: clickable names, batched without re-encoding the whole buffer
 showRoster()
 {
     integer n = llGetListLength(gWatch);
@@ -761,16 +520,21 @@ showRoster()
     }
 
     string out = "Watch list (" + (string)n + "):\n";
+    integer outBytes = strBytes(out);
     integer i;
     for (i = 0; i < n; i++)
     {
         key k = llList2Key(gWatch, i);
-        out += (string)(i + 1) + ". " + nameUri(k) + " (" + (string)k + ")\n";
-        if (strBytes(out) > 900 && i < n - 1)
+        string line = (string)(i + 1) + ". " + nameUri(k) + "\n";
+        integer lineBytes = strBytes(line);
+        if (outBytes + lineBytes > 900 && out != "")
         {
             llOwnerSay(out);
             out = "";
+            outBytes = 0;
         }
+        out += line;
+        outBytes += lineBytes;
     }
     if (out != "")
         llOwnerSay(out);
@@ -843,7 +607,8 @@ state_entry()
 
         gWatchGrace = llGetUnixTime() + 30;
 
-        encPurge();
+// round 111 removes the Companion reader and clears the legacy enable flag
+        llLinksetDataDelete(P + "dlog");
 
         integer fresh = (llLinksetDataRead(P + "setup") != "1");
         string storedOwner = llLinksetDataRead(P + "owner");
@@ -962,8 +727,7 @@ state_entry()
 // caught looped resets 2 s apart), so the stamp must survive the
 // reset it gates
         if (cf < 2000 && cf * 2 < gBootFree &&
-            gMode == 0 && gPickDue == 0 &&
-            !gWelcome && gSetupDue == 0 && !gCoreWatch &&
+            gMode == 0 && !gWelcome && gSetupDue == 0 && !gCoreWatch &&
             now - gHealLast >= 600)
         {
             gHealLast = now;
@@ -993,15 +757,6 @@ state_entry()
                 showWelcomeMenu();
         }
 
-        if (gPickDue != 0 && llGetUnixTime() >= gPickDue)
-        {
-            gPickDue = 0;
-
-            if (gMenu == 3)
-                llDialog(llGetOwner(),
-                    "Registrar did not answer.\nManual Add still works with a key.",
-                    ["Manual Add", "Back"], gChannel);
-        }
     }
 
 // menu clicks and typed input (UUID, radius)
@@ -1050,17 +805,6 @@ state_entry()
             showSettingsMenu();
             return;
         }
-        if (msg == "Encounters")
-        {
-
-            encShow();
-            return;
-        }
-        if (msg == "Watch+")
-        {
-            showAddMenu();
-            return;
-        }
         if (msg == "Manual Add")
         {
 
@@ -1100,11 +844,6 @@ state_entry()
             showDebugMenu();
             return;
         }
-        if (msg == "Update")
-        {
-            llMessageLinked(LINK_SET, LM_UI_CMD, "UPDCHK", "");
-            return;
-        }
         if (msg == "Status Check")
         {
 
@@ -1142,28 +881,6 @@ state_entry()
             return;
         }
 
-        if (msg == "Debug Log")
-        {
-
-            if (llLinksetDataRead(P + "dlog") == "1")
-            {
-                llLinksetDataWrite(P + "dlog", "");
-                llOwnerSay("Debug Log OFF.");
-            }
-            else
-            {
-                llLinksetDataWrite(P + "dlog", "1");
-                llOwnerSay("Debug Log ON - boot numbers, memory " +
-                    "snapshots and valve events are recorded.");
-            }
-            showDebugMenu();
-            return;
-        }
-        if (msg == "Dump Log")
-        {
-            dumpDbg();
-            return;
-        }
         if (msg == "Wipe")
         {
             llDialog(llGetOwner(), "Erase ALL saved settings and the watch list from this HUD?",
