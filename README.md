@@ -4,30 +4,36 @@ A Second Life heads-up display that keeps an eye on who is around you: it
 announces arrivals with account age, payment status and viewer language,
 watches for scripted agents region-wide, and alerts the moment a watched
 avatar appears. Everything runs inside the HUD - linkset data and script
-memory only. No external services, no backend, nothing leaves the object.
+memory only. No backend and no HTTP requests; account details come from
+Second Life's own dataserver.
 
 - Arrival announcements with age, payment status, language and flags
 - Watch list with region-wide enter/leave alerts and a sound ping
-- Scripted-agent detection and encounter logging
-- List All, nearest-first Watch+ picker, region census summary
+- Scripted-agent detection and census counting
+- List All, direct Manual Add by UUID, region census summary
 - Parcel / radius / region scope, power button, in-world help notecard
 - Self-monitoring: heartbeats, failure sweep, self-healing memory resets
-- Manual update check against the GitHub release (Settings > Update)
+- Status Check memory and build report; compare builds with VERSION
 
 ## The four scripts
 
 | File | Role | Build |
 |---|---|---|
 | `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 122326108 |
-| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch, Watch+ picker, update check | 122526110 |
+| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 122526111 |
 | `RegistrarScript.lsl` | Arrival lookups, List All, census, self-heal | 122326108 |
-| `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 122326109 |
+| `CompanionScript.lsl` | Menus, dialogs, all chat output, Manual Add, Core watchdog, self-heal | 122526111 |
 | `HelpNotecard.txt` | In-world help notecard | v1.1 |
 
-Current patch: Data 122526110 prevents a duplicate parcel census on a
-fresh owner or rewear. Units already running Core 122326108, Registrar
-122326108 and Companion 122326109 paste Data only. New builds still paste
-all four scripts from the table above.
+Current patch: Data and Companion 122526111 remove the encounter log,
+debug-log reader, nearest-avatar Watch+ picker, and manual update check
+after genuine Companion memory collapses. Data keeps the round-110 fix
+for a duplicate parcel census on a fresh owner or rewear. Units already
+running Core 122326108 and Registrar 122326108 paste Data and Companion
+together; do not paste either one alone. New builds paste all four
+scripts from the table above. Source byte reductions are not Mono
+measurements; confirm the result with fresh boot and settled Status Check
+canaries.
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid
 renders on GitHub).
@@ -40,9 +46,10 @@ renders on GitHub).
    live in any prim of the linkset; the Core rebuilds its default panel
    placement on boot.
 2. Create a new script in the object, paste one file into it, save, and
-   repeat for all four scripts. The Status Check menu option prints each
-   script's 
-build number to confirm what is running.
+   repeat for all four scripts. DataScript.lsl and CompanionScript.lsl
+   build 122526111 are a paired paste; never install either one alone.
+   Settings > Debug > Status Check prints each script's build number and
+   free memory. Compare the builds with VERSION to confirm what is running.
 3. Create a notecard, paste the help notecard text, and name it exactly
    `Awareness Hud Help` (the Core looks for this name).
 4. Wear the HUD. The first-time welcome flow walks you through the rest.
@@ -85,8 +92,7 @@ Missing buttons degrade, they do not break:
 
 The object's contents (the Core Script must sit in the root prim -
 clicks on the unscripted button prims fall through to the root; the
-other three script
-s may sit in any prim of the linkset, they talk
+other three scripts may sit in any prim of the linkset; they talk
 over link messages):
 
 - The four scripts, each pasted into its own new script and saved.
@@ -155,8 +161,8 @@ with the UI (Companion). A crash in one script cannot take down the
 core function.
 
 All durable state lives in linkset data. The `SMH.*` keys hold every
-setting, the watch list, the logs and the encounters, so any script can
-be reset at any time without losing anything. This is what makes the
+setting, the watch list, and the diagnostic rings, so any script can
+be reset at any time without losing settings or watch entries. This is what makes the
 self-heal resets safe: a worn-down script resets itself at a quiet
 moment and reads its state back from the bus on boot.
 
@@ -167,9 +173,8 @@ in exactly one heap. Full text strings are the most expensive thing in
 LSL - never duplicate them across scripts.
 
 Mirrors, not requests. Core broadcasts the settings and the watch list
-as mirrors (LM_UI_STATE, LM_WATCH_LIST). Workers ask for a SYNC pus
-h at
-boot instead of querying Core synchronously, so a restarting script is
+as mirrors (LM_UI_STATE, LM_WATCH_LIST). Workers ask for a SYNC push
+at boot instead of querying Core synchronously, so a restarting script is
 fully functional within one timer pass.
 
 Degrade honestly, never crash. Every memory-heavy path has a guard
@@ -206,11 +211,13 @@ Invariants to respect when editing:
 - The watch mirror holds CSV strings, not keys - cast before matching.
 - Fetches run in capped waves; never hold a whole region in one list.
 - Flush listing output at 10 lines or 900 bytes (llOwnerSay caps at 1024).
-- Paste only the scripts changed in the round. Per-script build stamps
-  can differ; read them back from Status Check and use Settings > Update
-  to compare each one with VERSION.
+- Paste only the scripts changed in the round, except Data and Companion
+  build 122526111, which must always be pasted together. Per-script build
+  stamps can differ; read them back from Status Check and compare each
+  one with VERSION.
 - User functions are defined above `default`; only event handlers live
-  inside it. Audit function placement, not just brace balance.
+  inside it. Audit function placement, global declarations, define-before-use,
+  and every removed function's call sites, not just brace balance.
 - Heartbeat cadences and `HB_STALE` are a matched set across scripts;
   change them together, never in one script alone.
 
@@ -227,12 +234,13 @@ Invariants to respect when editing:
 ## Known issues and limitations
 
 - The watch list holds at most 20 entries.
-- In busy regions the memory guards trip on pu
-rpose: List All answers
-  with a short memory note and Watch+ offers Manual Add only until the
-  region quiets down. The HUD degrades; it never crashes.
-- The Watch+ picker and its Manual Add box expire after 120 seconds
-  with no response - just click Watch+ again.
+- In busy regions the memory guards trip on purpose: List All answers
+  with a short memory note until the region quiets down. The HUD degrades
+  instead of intentionally exceeding its memory guards.
+- Manual Add requires an avatar UUID. Watch List shows clickable name
+  links, not the raw UUID text; copy keys from a profile or ask the resident.
+- Round 111 reduced source size, but exact Mono savings require fresh boot
+  and settled in-world memory readings.
 - Under memory pressure the Data Script tracks fewer avatars and slows
   its sweep from 2 s to 10 s, and says so in chat.
 - On parcels that disallow scripts the HUD is dormant - no detection,
@@ -250,10 +258,9 @@ rpose: List All answers
 
 ## Compatibility
 
-Second Life regions (LSL, Mono runtime). No database, no listener ports.
-The only network use is the Settings > Update button, which fetches one
-version file from GitHub when pressed. Works as an attachment in any
-linkset.
+Second Life regions (LSL, Mono runtime). No database, no listener ports,
+and no HTTP requests. Account details use Second Life's dataserver.
+Works as an attachment in any linkset.
 
 ## License and branding
 

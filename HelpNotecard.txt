@@ -10,7 +10,7 @@ CONTENTS
   3.  What the buttons do
   4.  The menu
   5.  The watch list
-  6.  Encounters
+  6.  Scripted agents
   7.  Understanding the alerts
   8.  The ping sound
   9.  Traveling
@@ -63,11 +63,10 @@ Power Button: the light is the HUD's whole story at a
   glance.
   SOLID GREEN: monitoring is ON. Click the button to pause it.
   SOLID RED: paused - a true standby. While OFF the HUD does
-  no region counting at all, and Summary, List All and
-  Watch+ politely refuse until you turn it back on - just
-  click the power button again. Everything else (Status,
-  Debug, Manual Add, Watch-, Watch List) keeps working while
-  it is off.
+  no region counting at all, and Summary and List All
+  politely refuse until you turn it back on - just click
+  the power button again. Everything else (Status, Debug,
+  Manual Add, Watch-, Watch List) keeps working while it is off.
   BLINKING GREEN (dim): the HUD is fetching account data (a
   List All you just clicked, or the one-line summary after
   arriving in a new region or parcel) - that is it thinking,
@@ -125,12 +124,11 @@ List All: lists the people currently in scope - up to 20,
   so it also works in regions where a busy sim has detection
   paused - the list is everyone in scope NOW. A preamble
   notes when a busy-region cap is in effect.
-Watch+: add someone to your watch list (see section 5).
+Manual Add: add someone to your watch list by avatar key
+  (UUID), directly from the main menu (see section 5).
 Watch-: remove someone from your watch list.
-Watch List: show your watch list (each entry shows the avatar's
-  key next to the name).
-Encounters: shows where and when you have run into people on
-  your watch list, plus automated agents (see section 6).
+Watch List: show your watch list as clickable name links.
+  Long lists are split into chat batches of at most 900 bytes.
 Status: quick summary of on/off, Area (where the HUD is
   watching), watch count, and a warning naming any script
   that has stopped (all quiet when every script is
@@ -168,55 +166,27 @@ Area: where and how wide the HUD watches, in two steps.
   example a replacement unit after an update - is not built
   into this version: re-add your entries on the new copy, as
   section 10 explains.)
-Encounters: shows how long the encounter history is kept -
-  30 days, fixed. Older entries are removed automatically
-  (see section 6).
 Debug: opens the diagnostics submenu:
   Status Check: a troubleshooting report with the HUD
   version, your current settings, the private chat channel,
   the reseat channel, the linkset-data space, and one
   memory line for each of the four scripts, each as
-  "N free (P% used) | Build: 122326108". Each script
+  "N free (P% used) | Build:122326108". Each script
   carries its own build number, and a current release
-  often mixes them - four different numbers is normal.
-  Settings > Update is the check that says whether your
-  scripts match the current release.
-  The
-  four memory lines can appear in any order - but a script
-  that has halted shows NO line at all, and that gap is
-  itself the diagnosis. The report also lists recent known errors,
-  such as account-data lookups that got no reply from the
-  servers (a small rotating log that Wipe clears), and
-  history notes about freezes: a tally of times the HUD
-  could not run while worn ("starved the HUD N time(s),
-  longest Xs") and any stretch of 5 minutes or more with no
-  detection pass at all. With Debug Log also on, the report
-  ends with the listing script's recorded events - its boot
-  number and any refused or interrupted listings. They
-  record times the sim was too
-  busy to schedule the HUD, or it was detached, or you were
-  logged out - notes for the curious, not errors.
-  Debug Log: turns event recording on or off (the dialog
-  shows the current state). While on, the scripts record
-  their important moments to a rotating on-HUD log - boot
-  memory numbers, pipeline gaps, valve trips with the
-  memory numbers at the moment of pausing, and the paused
-  probe's before/after readings; the listing script records
-  its boot number and any refused or interrupted listings.
-  Leave it off normally;
-  recording costs a little script memory.
-  Dump Log: prints the recorded log to your chat, oldest
-  first - copy the block whole when reporting an issue.
-  (The listing script's story prints with Status Check while
-  Debug Log is on, so one Status Check captures everything.)
-Update: checks whether a newer version of these scripts exists
-  on the project's GitHub page. The HUD fetches one small
-  version file, compares it against the four scripts it is
-  running, and answers in chat: either everything matches the
-  current release, or it names each script that differs, with
-  your build and the current one. A script that is not
-  running is named as not running. The answer also explains
-  how to update (see the Updates note near the end).
+  often mixes them. Compare these builds with the VERSION
+  file on the project's GitHub page; there is no manual
+  update-check button in this build.
+  The four memory lines can appear in any order - but a
+  script that has halted shows NO line at all, and that gap
+  is itself the diagnosis. The report also lists recent
+  known errors, such as account-data lookups that got no
+  reply from the servers (a small rotating log that Wipe
+  clears), low-memory and self-heal entries, and history
+  notes about freezes: a tally of times the HUD could not
+  run while worn ("starved the HUD N time(s), longest Xs")
+  and any stretch of 5 minutes or more with no detection
+  pass at all. The old Debug Log and Dump Log options are
+  removed; Status Check is the diagnostic report.
 Wipe: erase ALL saved settings, the watch list and the
   troubleshooting history (the error log and the freeze and
   gap records that Status Check reports), then reset all
@@ -232,40 +202,38 @@ POP-UP TEXT BOXES:
 A few HUD actions (Manual Add for a watch-list key, Custom for
 the radius size) open a small text box: type your answer, then
 click "Submit". If you close it with "Ignore", nothing happens -
-just try again. People nearby never see what you type, and
-every watch-list name is added by clicking a button.
+just try again. People nearby never see what you type.
+Manual Add takes an avatar key; Watch- removes entries by
+clicking a number button.
 
 --------------------------------------------------------------------------
 5. THE WATCH LIST
 --------------------------------------------------------------------------
-Adding someone: click Watch+ in the menu. It lists the people
-closest to you (nearest first) as buttons - click a name and
-they're on the list. Need someone who is not nearby, or not
-online right now? Click "Manual Add" instead: a small text box
-pops up; paste the avatar key (UUID) into the box and click
-"Submit". (Adding someone who is already on the list just gets
-a friendly "Already watching" message - no duplicates.)
+Adding someone: click Manual Add in the main menu. A small
+text box pops up; paste the avatar key (UUID) into the box and
+click "Submit". (Adding someone who is already on the list just
+gets a friendly "Already watching" message - no duplicates.)
+The old nearest-avatar Watch+ picker is removed in this build.
 
 An avatar key looks like this:
 
 > 12345678-9abc-def0-1234-567890abcdef
 
-Where to get a key: ask the person for their avatar key (many
-residents know theirs), or copy it from the Watch List (the
-menu's Watch List button), which shows each key next to the
-name.
+Where to get a key: ask the person for their avatar key, or
+copy it from their profile in your viewer. Watch List shows
+clickable name links, not the raw UUID text.
 
 Tips:
 - If you close the pop-up with "Ignore", nothing happens.
-  Just click Watch+ again.
+  Just click Manual Add again.
 - Pressing Enter in the box works too (or Tab, then Enter).
 - Watch- opens a dialog listing your entries as clickable
   name links, numbered, six per page - click the number
   button that matches the name to remove that entry (the
   "More" button flips to the next page). No typing needed.
 - Moving your list to another copy of the HUD? That is not
-  built into this version. Re-add your entries with Watch+ or
-  Manual Add on the new copy.
+  built into this version. Re-add your entries with Manual Add
+  on the new copy.
 - Watched people are announced when they enter or leave the
   region you are in; ALWAYS region-wide, no matter which Area
   you picked (Parcel, Region, or Radius). A smaller Area only
@@ -282,36 +250,17 @@ Tips:
 > WATCHED: Name is already in the region.
 
 --------------------------------------------------------------------------
-6. ENCOUNTERS
+6. SCRIPTED AGENTS
 --------------------------------------------------------------------------
-The HUD keeps a short history of meetings with people on your
-watch list and with automated agents (scripted agents) - both
-directions: when they enter your Area, and when you arrive
-somewhere they already are. Click Encounters in the menu to see
-it. Each entry shows the date and time (SLT - Second Life time),
-the person, the region, and the parcel they were on:
+The HUD still detects scripted agents (bots). An arrival line
+leads with AUTOMATED AGENT, and the region or parcel summary
+includes a Scripted agents count.
 
-> 2026-10-28 19:57 SLT - Alexis Crystal - Lusk (Boardwalk)
-
-Automated agents get a tag after their name:
-
-> 2026-10-28 19:57 SLT - OpalBot Resident [AUTOMATED
-> AGENT] - Lusk (Boardwalk)
-
-- Watch-list people are logged region-wide, like their alerts;
-  automated agents are logged within your Area, like their
-  ARRIVED lines (in very busy regions the usual tracking cap
-  applies).
-- The history is kept for 30 days - a fixed window that needs
-  no setting.
-- The log holds at most 50 entries. When it is full the oldest
-  is dropped first, and entries past their keep-time are
-  removed when you view the log and at boot - so the storage
-  can never overflow.
-- Meeting the same person again in the same region within 24
-  hours is not logged twice (relogs do not fill the log).
-- Wipe erases the history, and it is cleared for a new owner
-  along with the watch list.
+The old encounter history is removed in this build. The HUD no
+longer records where and when you met someone, and there is no
+Encounters menu. This removes the arrival-time log reads and
+writes that added heap churn. Detection, watch alerts, Summary,
+and List All are unchanged.
 
 --------------------------------------------------------------------------
 7. UNDERSTANDING THE ALERTS
@@ -493,7 +442,7 @@ action is needed.
 
 To move your watch list to another copy of the HUD (for
 example a replacement unit after an update), re-add your
-entries with Watch+ or Manual Add on the new copy.
+entries with Manual Add on the new copy.
 
 NOTE: If your viewer crashes, the very last changes may not
 have been saved yet.
@@ -603,7 +552,10 @@ the redeliver function on the SL Marketplace -
 https://marketplace.secondlife.com/stores/148048
 The scripts are full permission, so you can also copy the
 latest versions from the GitHub repository above and paste
-them into your HUD's inventory. The Settings > Update button
-checks whether your HUD is current.
+them into your HUD's inventory. Data Script and Companion
+Script build 122526111 must be pasted together; Core Script
+and Registrar Script stay at build 122326108. Use Status
+Check and the repository VERSION file to confirm what is
+running; the old Settings > Update button is removed.
 
 ==========================================================================

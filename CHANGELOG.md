@@ -2,10 +2,40 @@
 
 Opossum Labs Awareness HUD. A version is a build number: MMDDYY plus the
 development round (121126093 = December 11 2026, round 93). Scripts changed in
-the same round share one build number. Status Check (Settings > Diagnostics)
-prints all four builds, and Settings > Update compares them against this
-repository's VERSION file. Entries are newest first, and each entry lists
-only the scripts that changed.
+the same round share one build number. Status Check (Settings > Debug)
+prints all four builds; compare them with this repository's VERSION file.
+Entries are newest first, and each entry lists only the scripts that changed.
+
+## Build 122526111 - round 111, 2026-12-25
+
+Changed: CompanionScript.lsl, DataScript.lsl, HelpNotecard.txt
+
+- Removed: the Companion encounter log and its arrival, departure, boot,
+  and menu paths. Scripted-agent detection, arrival flags, watch alerts,
+  Summary, and List All remain. No meeting history is recorded.
+- Removed: the Companion Dump Log and Debug Log reader and toggle. Status
+  Check still prints memory per script, recent errors, linkset-data space,
+  and freeze notes. Companion boot clears the legacy SMH.dlog flag.
+- Removed: Data's nearest-avatar Watch+ picker and manual update check,
+  including the picker listener, HTTP request, update globals, timer
+  expiry paths, and update-only memory-reply collector. Manual Add is now
+  a direct Companion main-menu action. Updates use Status Check plus the
+  repository VERSION file.
+- Changed: Watch List prints clickable name links without the duplicate
+  UUID and uses per-line byte accounting to flush before a batch exceeds
+  900 bytes.
+- Field data: the pre-diet Companion settled at 1,578 free and recorded
+  genuine low/self-heal entries at 204, 24, and 316 free, each followed by
+  a CBOOT near 1,578. One script also had a stack memory overflow. The
+  four low/self-heal pairs printed during one Status Check were historical
+  ring entries, not four new resets during that check.
+- Source size fell from 38,909 to 29,996 bytes in the Companion and from
+  31,658 to 21,321 bytes in Data. These are source proxies, not Mono
+  measurements; fresh boot and settled canaries are required.
+- Note for builders: paste Data 122526111 and Companion 122526111 together.
+  Core and Registrar remain at 122326108. The Core's legacy UPDCHK relay
+  and the Registrar's AE emission remain in those unchanged scripts but
+  have no current endpoint or Companion handler in the paired set.
 
 ## Build 122526110 - round 110, 2026-12-25
 
