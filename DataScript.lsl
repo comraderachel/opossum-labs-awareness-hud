@@ -1,13 +1,13 @@
 // Opossum Labs Awareness HUD v1.1 - Data Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 122326108).
+// (build 122526110).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// The script is MPL-2.0 and must remain full permission and
-// source-visible if you redistribute it.
+// The script is MPL-2.0 and must remain full permission and source-visible
+// if you redistribute it.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script is the detection engine: a 2 s sweep loop that diffs the
@@ -34,7 +34,7 @@ integer LM_MEM_ASK = 19036;
 integer LM_MEM_TELL = 19037;
 
 string P = "SMH.";
-string BUILD_NUM = "122326108";
+string BUILD_NUM = "122526110";
 
 integer ERR_LOG_SLOTS = 10;
 
@@ -809,6 +809,8 @@ default
         gPrevCap = POP_CAP;
         gCensusOnAdopt = TRUE;
         gWatchAnnounce = TRUE;
+// r110: seed the parcel id so boot cannot re-adopt and census twice.
+        gParcelId = llList2Key(llGetParcelDetails(llGetPos(), [PARCEL_DETAILS_ID]), 0);
 
         llLinksetDataDelete(P + "gap");
 

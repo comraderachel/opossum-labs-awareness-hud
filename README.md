@@ -19,10 +19,15 @@ memory only. No external services, no backend, nothing leaves the object.
 | File | Role | Build |
 |---|---|---|
 | `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 122326108 |
-| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch, Watch+ picker, update check | 122326108 |
+| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch, Watch+ picker, update check | 122526110 |
 | `RegistrarScript.lsl` | Arrival lookups, List All, census, self-heal | 122326108 |
 | `CompanionScript.lsl` | Menus, dialogs, all chat output, encounters, Core watchdog, self-heal | 122326109 |
 | `HelpNotecard.txt` | In-world help notecard | v1.1 |
+
+Current patch: Data 122526110 prevents a duplicate parcel census on a
+fresh owner or rewear. Units already running Core 122326108, Registrar
+122326108 and Companion 122326109 paste Data only. New builds still paste
+all four scripts from the table above.
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid
 renders on GitHub).
@@ -201,9 +206,9 @@ Invariants to respect when editing:
 - The watch mirror holds CSV strings, not keys - cast before matching.
 - Fetches run in capped waves; never hold a whole region in one list.
 - Flush listing output at 10 lines or 900 bytes (llOwnerSay caps at 1024).
-- Paste changed scripts as a matched set. Per-script build stamps can
-  differ; read them back from Status Check and use Settings > Update to
-  compare each one with VERSION.
+- Paste only the scripts changed in the round. Per-script build stamps
+  can differ; read them back from Status Check and use Settings > Update
+  to compare each one with VERSION.
 - User functions are defined above `default`; only event handlers live
   inside it. Audit function placement, not just brace balance.
 - Heartbeat cadences and `HB_STALE` are a matched set across scripts;
