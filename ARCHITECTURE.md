@@ -2,11 +2,11 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Durable settings and the watch list live in linkset data under the `SMH.*` prefix, so any script can reset without losing them.
 
-Current rounds: Core 108 (build 122326108), Data 111 (122526111), Registrar 108 (122326108), Companion 111 (122526111), all v1.1. Data and Companion are a paired paste.
+Current rounds: Core 108 (build 122326108), Data 111 (122526111), Registrar 108 (122326108), Companion 112 (122526112), all v1.1. A unit already on round 111 pastes Companion 112 alone. A unit on round 110 or earlier pastes Data 111 and Companion 112 together.
 
 ## The Big Picture
 
-The Core holds configuration and drives the power light. The Data Script is only the detection engine. The Registrar does every account-data fetch (the memory-heavy work) and all listings. The Companion is the only script that talks to the wearer: menus, dialogs, and every chat line. Round 111 removed the nearest-avatar picker, encounter log, debug-log reader, and manual update check to restore heap headroom.
+The Core holds configuration and drives the power light. The Data Script is only the detection engine. The Registrar does every account-data fetch (the memory-heavy work) and all listings. The Companion is the only script that talks to the wearer: menus, dialogs, and every chat line. Round 111 removed the nearest-avatar picker, encounter log, debug-log reader, and manual update check to restore heap headroom. Round 112 labels the direct UUID add button Watch+ to pair with Watch-.
 
 ```mermaid
 flowchart TB
@@ -16,7 +16,7 @@ flowchart TB
   core["Core r108: settings, watch list, persistence, power light, failure sweep"]
   data["Data r111: detection engine, sweeps, watch alerts"]
   reg["Registrar r108: arrival lookups, List All, census"]
-  comp["Companion r111: menus, dialogs, every chat line, Core watchdog"]
+  comp["Companion r112: menus, dialogs, every chat line, Core watchdog"]
   subgraph lsd["Linkset data bus, SMH. prefix"]
     prefs["settings: owner, enabled, scope, range, ping, lastpt, cap"]
     watch["watch list CSV"]
@@ -100,7 +100,7 @@ Reseat recovery: `lastpt` records the panel position and the reseat command rebu
 
 ## Data Script (r111) - the detection engine
 
-One timer, one sweep loop, no dataserver, no HTTP, and no dialog listener. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing. Round 111 removed the nearest-avatar Watch+ picker and the manual update check, including their globals, listener, timer expiry paths, and memory-reply collector. Manual Add stays in the Companion. Its legacy dbg writer also remains but is disabled when Companion boot clears dlog. Since r108 the heartbeat write is throttled to 15 seconds; the 2 second sweep itself is unchanged. Since r110 `state_entry` seeds `gParcelId` from the current parcel, so a fresh owner or rewear cannot run a second adopt census when the first parcel check would otherwise see a null ID. A genuine later parcel change still re-adopts and runs one census.
+One timer, one sweep loop, no dataserver, no HTTP, and no dialog listener. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing. Round 111 removed the nearest-avatar Watch+ picker and the manual update check, including their globals, listener, timer expiry paths, and memory-reply collector. The direct UUID add action stays in the Companion; round 112 labels its button Watch+. Its legacy dbg writer also remains but is disabled when Companion boot clears dlog. Since r108 the heartbeat write is throttled to 15 seconds; the 2 second sweep itself is unchanged. Since r110 `state_entry` seeds `gParcelId` from the current parcel, so a fresh owner or rewear cannot run a second adopt census when the first parcel check would otherwise see a null ID. A genuine later parcel change still re-adopts and runs one census.
 
 ```mermaid
 flowchart TD
@@ -153,9 +153,9 @@ stateDiagram-v2
   SelfHeal --> Boot : llResetScript, at most once per 600 s, stamp read back at boot
 ```
 
-## Companion Script (r111) - menus, dialogs, the text valve
+## Companion Script (r112) - menus, dialogs, the text valve
 
-Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, welcome flow, direct Manual Add, Watch List, Status Check, Core watchdog, and self-heal. Round 111 removed the encounter log, Dump/Debug Log reader and toggle, update verdicts, and Watch+ handshake. The main menu is Summary, List All, Manual Add, Watch-, Watch List, Status, Settings. The welcome dialog expires after 60 seconds: an ignored welcome no longer blocks the self-heal gate. A garbage-collection nudge precedes every low-memory and self-heal reading, and each boot records its free memory as a CBOOT error-ring entry. Since r109 `gcNudge` is defined above `default` with the other helpers; r108 placed it inside the state and failed to compile. Boot also clears the legacy `SMH.dlog` enable flag, disabling the legacy worker debug writers and the Core's old debug reader.
+Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, welcome flow, direct Watch+ UUID entry, Watch List, Status Check, Core watchdog, and self-heal. Round 111 removed the encounter log, Dump/Debug Log reader and toggle, update verdicts, and Watch+ handshake. Round 112 renamed the direct UUID add button from Manual Add to Watch+ and updated its listener; the text box and ADD protocol are unchanged. The main menu is Summary, List All, Watch+, Watch-, Watch List, Status, Settings. The welcome dialog expires after 60 seconds: an ignored welcome no longer blocks the self-heal gate. A garbage-collection nudge precedes every low-memory and self-heal reading, and each boot records its free memory as a CBOOT error-ring entry. Since r109 `gcNudge` is defined above `default` with the other helpers; r108 placed it inside the state and failed to compile. Boot also clears the legacy `SMH.dlog` enable flag, disabling the legacy worker debug writers and the Core's old debug reader.
 
 ```mermaid
 stateDiagram-v2
@@ -175,7 +175,7 @@ stateDiagram-v2
   Settings --> Main : Back
   Main --> Remove : Watch-, pages of six names
   Remove --> Main : Back
-  Main --> Typing : Manual Add UUID or custom radius, gMode set
+  Main --> Typing : Watch+ UUID or custom radius, gMode set
   Typing --> Idle : submitted or expired
   Main --> ChatOut : Summary, List All, Watch List, Status fire their requests and print
 ```
@@ -186,7 +186,7 @@ Alongside the menu tree, the timer runs three standing jobs:
 - Low-water self-report: below 2,500 free AND after a drop of more than 25% from the CBOOT reading (`cf * 4 < gBootFree * 3`), throttled to once per 30 minutes. The reading is taken after a garbage-collection nudge. A fresh boot cannot trip the relative test.
 - Self-heal: below 2,000 free AND below half the CBOOT reading (`cf * 2 < gBootFree`) at a quiescent moment (no typed-input mode, no welcome flow active or scheduled, no live Core watchdog) it writes a `selfheal` ring entry and resets itself, at most once per 600 s. The stamp lives in `SMH.cheal` and is read back at boot, so the limit survives the reset it gates. The relative gate prevents a fresh-boot reset while the absolute cap remains.
 
-The text valve decodes worker codes into owner chat: `A` arrivals, `L` departures, `W` watch in/out, `C` census summaries, `D` region slowdown, and `N` system notes. Legacy `AE`, `NR`, and `UPD` payloads have no round-111 handler. Watch List prints clickable name links without the duplicate UUID and flushes before a batch would exceed 900 bytes.
+The text valve decodes worker codes into owner chat: `A` arrivals, `L` departures, `W` watch in/out, `C` census summaries, `D` region slowdown, and `N` system notes. Legacy `AE`, `NR`, and `UPD` payloads have no current handler. Watch List prints clickable name links without the duplicate UUID and flushes before a batch would exceed 900 bytes.
 
 ## One Arrival, End To End
 
@@ -224,8 +224,8 @@ Link messages (all scripts, `LINK_SET` broadcast, each script matches only its o
 | LM_UI_CMD 19030 | Companion to Core | menu actions: SYNC, SCAN, CENSUS, ADD, REMOVE, WIPE, STATUS |
 | LM_UI_STATE 19029 | Core to all | enabled, scope, range mirror |
 | LM_WATCH_LIST 19031 | Core to all | watch list CSV mirror |
-| LM_SWEEP_ASK 19034 | mixed | REBASE from Core to Data and Registrar; RESET, LOOK and CENSUS A from Data to Registrar; SCAN and CENSUS from Core to Registrar. The legacy Core UPDCHK relay is inert in the paired r111 set |
-| LM_SAY 19027 | workers to Companion | text-valve codes: A, L, W, C, D, N. Legacy AE, NR and UPD payloads have no r111 Companion handler |
+| LM_SWEEP_ASK 19034 | mixed | REBASE from Core to Data and Registrar; RESET, LOOK and CENSUS A from Data to Registrar; SCAN and CENSUS from Core to Registrar. The legacy Core UPDCHK relay is inert in the current set |
+| LM_SAY 19027 | workers to Companion | text-valve codes: A, L, W, C, D, N. Legacy AE, NR and UPD payloads have no current Companion handler |
 | LM_EVENT 19035 | Data to Core, Companion | OUT, BUSY, WIN, WOUT, WFOUND |
 | LM_LANG_ASK / TELL 19024 / 19025 | Core to Companion and back | boot liveness ping: Core asks, Companion answers ping=ok |
 | LM_DATA_ASK / TELL 19032 / 19033 | Core to Data and back | ping handshake |
@@ -244,7 +244,7 @@ Linkset data keys (`SMH.*`), the only durable state:
 | cap | Data | tracking cap, read for busy-context lines |
 | corehb, hb, rhb, chb | each script | liveness heartbeats at 15 s (Registrar 10 s) since r108; the failure sweep and watchdog read them, stale threshold `HB_STALE` = 120 s mirrored in Core and Companion |
 | gap, coregap, starve | Core, Data | freeze and starvation diagnostics |
-| dlog, cdbg, rdbg, dbg | Core, Data, Registrar | legacy debug rings and enable flag; Companion r111 clears dlog at boot, disabling these writers and the Core's old reader; no Companion debug menu remains |
+| dlog, cdbg, rdbg, dbg | Core, Data, Registrar | legacy debug rings and enable flag; Companion boot clears dlog, disabling these writers and the Core's old reader; no Companion debug menu remains |
 | err0 to err9, errNext | Data, Registrar, Companion | error ring, ten slots, printed by Status Check |
 | enc, encNext, encdays | legacy Companion | old encounter keys; r111 does not read or write them |
 | lang.* (38 keys) | Core | one key per language code, its full display name; the Registrar caches what it reads |

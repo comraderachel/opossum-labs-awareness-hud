@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 122526111).
+// (build 122526112).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -14,6 +14,7 @@
 // every chat line, plus the Core watchdog and its own quiescent self-heal
 // reset. Round 111 removes the encounter log, debug-ring reader, update
 // verdicts and nearest-avatar picker to restore memory headroom.
+// Round 112 labels the direct UUID add button Watch+ to pair with Watch-.
 
 // ---------- constants and globals ----------
 integer LM_LANG_ASK = 19024;
@@ -33,7 +34,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "122526111";
+string BUILD_NUM = "122526112";
 
 string HUD_VERSION = "1.1";
 
@@ -389,7 +390,7 @@ showMainMenu()
     gMode = 0;
     gMenu = 0;
     llDialog(llGetOwner(), "Opossum Labs Awareness HUD v" + HUD_VERSION + "\n" + uiStatus(),
-        ["Summary", "List All", "Manual Add",
+        ["Summary", "List All", "Watch+",
          "Watch-", "Watch List", "Status", "Settings"],
         gChannel);
 }
@@ -805,7 +806,7 @@ state_entry()
             showSettingsMenu();
             return;
         }
-        if (msg == "Manual Add")
+        if (msg == "Watch+")
         {
 
             gMode = 1;

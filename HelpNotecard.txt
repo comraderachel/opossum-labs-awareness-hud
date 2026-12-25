@@ -66,7 +66,7 @@ Power Button: the light is the HUD's whole story at a
   no region counting at all, and Summary and List All
   politely refuse until you turn it back on - just click
   the power button again. Everything else (Status, Debug,
-  Manual Add, Watch-, Watch List) keeps working while it is off.
+  Watch+, Watch-, Watch List) keeps working while it is off.
   BLINKING GREEN (dim): the HUD is fetching account data (a
   List All you just clicked, or the one-line summary after
   arriving in a new region or parcel) - that is it thinking,
@@ -124,7 +124,7 @@ List All: lists the people currently in scope - up to 20,
   so it also works in regions where a busy sim has detection
   paused - the list is everyone in scope NOW. A preamble
   notes when a busy-region cap is in effect.
-Manual Add: add someone to your watch list by avatar key
+Watch+: add someone to your watch list by avatar key
   (UUID), directly from the main menu (see section 5).
 Watch-: remove someone from your watch list.
 Watch List: show your watch list as clickable name links.
@@ -199,21 +199,21 @@ Back: go back one level - from the Radius size dialog back to
   the main menu.
 
 POP-UP TEXT BOXES:
-A few HUD actions (Manual Add for a watch-list key, Custom for
+A few HUD actions (Watch+ for a watch-list key, Custom for
 the radius size) open a small text box: type your answer, then
 click "Submit". If you close it with "Ignore", nothing happens -
 just try again. People nearby never see what you type.
-Manual Add takes an avatar key; Watch- removes entries by
+Watch+ takes an avatar key; Watch- removes entries by
 clicking a number button.
 
 --------------------------------------------------------------------------
 5. THE WATCH LIST
 --------------------------------------------------------------------------
-Adding someone: click Manual Add in the main menu. A small
+Adding someone: click Watch+ in the main menu. A small
 text box pops up; paste the avatar key (UUID) into the box and
 click "Submit". (Adding someone who is already on the list just
 gets a friendly "Already watching" message - no duplicates.)
-The old nearest-avatar Watch+ picker is removed in this build.
+The old nearest-avatar picker is removed in this build.
 
 An avatar key looks like this:
 
@@ -225,14 +225,14 @@ clickable name links, not the raw UUID text.
 
 Tips:
 - If you close the pop-up with "Ignore", nothing happens.
-  Just click Manual Add again.
+  Just click Watch+ again.
 - Pressing Enter in the box works too (or Tab, then Enter).
 - Watch- opens a dialog listing your entries as clickable
   name links, numbered, six per page - click the number
   button that matches the name to remove that entry (the
   "More" button flips to the next page). No typing needed.
 - Moving your list to another copy of the HUD? That is not
-  built into this version. Re-add your entries with Manual Add
+  built into this version. Re-add your entries with Watch+
   on the new copy.
 - Watched people are announced when they enter or leave the
   region you are in; ALWAYS region-wide, no matter which Area
@@ -442,7 +442,7 @@ action is needed.
 
 To move your watch list to another copy of the HUD (for
 example a replacement unit after an update), re-add your
-entries with Manual Add on the new copy.
+entries with Watch+ on the new copy.
 
 NOTE: If your viewer crashes, the very last changes may not
 have been saved yet.
@@ -552,10 +552,13 @@ the redeliver function on the SL Marketplace -
 https://marketplace.secondlife.com/stores/148048
 The scripts are full permission, so you can also copy the
 latest versions from the GitHub repository above and paste
-them into your HUD's inventory. Data Script and Companion
-Script build 122526111 must be pasted together; Core Script
-and Registrar Script stay at build 122326108. Use Status
-Check and the repository VERSION file to confirm what is
-running; the old Settings > Update button is removed.
+them into your HUD's inventory. If your HUD already runs
+round 111, paste Companion Script build 122526112 alone. If
+it runs round 110 or earlier, paste Data Script build 122526111
+and Companion Script build 122526112 together. Core Script
+and Registrar Script stay at build 122326108. Replace this
+notecard too. Use Status Check and the repository VERSION file
+to confirm what is running; the old Settings > Update button
+is removed.
 
 ==========================================================================
