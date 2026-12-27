@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 122526112).
+// (build 122726113).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -10,11 +10,13 @@
 // if you redistribute it.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
-// This script is the wearer's interface: every menu, every dialog and
-// every chat line, plus the Core watchdog and its own quiescent self-heal
-// reset. Round 111 removes the encounter log, debug-ring reader, update
-// verdicts and nearest-avatar picker to restore memory headroom.
-// Round 112 labels the direct UUID add button Watch+ to pair with Watch-.
+// This script owns the wearer's menus, dialogs and most formatted chat
+// output, plus the Core watchdog and its own quiescent self-heal reset.
+// Core, Data and Registrar print some ready lines and notices directly;
+// Registrar prints List All directly. Round 111 removed the encounter log,
+// debug-ring reader, update verdicts and nearest-avatar picker to restore
+// memory headroom. Round 112 labels the direct UUID add button Watch+ to
+// pair with Watch-. Round 113 corrects this header and Status Check text.
 
 // ---------- constants and globals ----------
 integer LM_LANG_ASK = 19024;
@@ -34,7 +36,7 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "122526112";
+string BUILD_NUM = "122726113";
 
 string HUD_VERSION = "1.1";
 
@@ -1041,7 +1043,7 @@ state_entry()
                             llList2String(sf, 0) + " time(s) while worn, longest " +
                             llList2String(sf, 1) + "s, last at " +
                             sltFromUnix(llList2Integer(sf, 2)) +
-                            " SLT - short freezes (Trace shows them live).");
+                            " SLT.");
                 }
             }
             return;

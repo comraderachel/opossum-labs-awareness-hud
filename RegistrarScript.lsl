@@ -1,13 +1,13 @@
 // Opossum Labs Awareness HUD v1.1 - Registrar Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 122326108).
+// (build 122726113).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// The script is MPL-2.0 and must remain full permission and
-// source-visible if you redistribute it.
+// The script is MPL-2.0 and must remain full permission and source-visible
+// if you redistribute it.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script owns every account-data fetch: arrival lookups, List All,
@@ -19,13 +19,15 @@
 // read one code per linkset-data key (never the whole map), and a
 // quiescent self-heal reset - gated against this boot's own floor -
 // keeps memory available on builds that boot low.
+// Round 113 corrects the scan-wave comment; request batching and memory
+// gates are unchanged.
 
 // ---------- constants and globals ----------
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
 string MSG_CENSUS_MEM = "Too little free memory to count this region safely right now - try again when it is quieter.";
-string BUILD_NUM = "122326108";
+string BUILD_NUM = "122726113";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
@@ -559,7 +561,7 @@ purgeCensusRows()
     }
 }
 
-// capped waves: never hold the whole region in the heap
+// capped waves: start three account-data requests at a time
 pumpScan()
 {
 

@@ -41,10 +41,10 @@ a size if you pick Radius). The dialog suggests Parcel, but you
 can pick whichever you prefer. Clicking Ignore keeps the defaults
 (Parcel, monitoring ON) and it will not ask again.
 
-NOTE: In very busy areas (clubs, big events), Region scope can
-only track the first few dozen arrivals - the exact number adapts
-to how much memory the HUD has free - so Parcel is usually the
-better choice there.
+NOTE: In very busy areas (clubs, big events), detection applies
+a tracking cap to Second Life's region list before filtering to
+your Area. The cap adapts to free memory and can omit people in
+Parcel, Region, or Radius scope.
 
 The HUD also seats itself on your screen: the first time you
 wear it, and each time you move it to a DIFFERENT HUD position,
@@ -80,10 +80,10 @@ Power Button: the light is the HUD's whole story at a
   itself after 3 minutes at the most.
   SOLID YELLOW: detection is currently narrowed - a very
   busy region (or low script memory) means ordinary
-  arrivals beyond the tracking cap are not announced. Your
-  watch list is ALWAYS fully covered no matter what, and
-  Summary and List All still count everyone - only the
-  ordinary arrival notices narrow.
+  arrivals beyond the tracking cap are not announced.
+  Watch alerts can also pause at very low memory. Summary
+  samples at most 60 region-list entries and List All shows
+  at most 20; neither counts everyone in a busy region.
   BLINKING RED: a script has stopped or is not responding
   (a rare error halt or hang). A chat line names the script;
   take the HUD off and wear it again to fix it - that
@@ -96,7 +96,7 @@ Sound Button: turns the alert "ping" sound on and off. GREEN
   means the ping is on, RED means it is off (the same colors
   as the power button).
 
-Menu Button: opens the settings menu. This is the ONLY part of
+Menu Button: opens the main menu. This is the ONLY part of
   the panel that opens the menu; clicking the panel body does
   nothing (that is on purpose).
 
@@ -105,25 +105,23 @@ Menu Button: opens the settings menu. This is the ONLY part of
 --------------------------------------------------------------------------
 MAIN MENU (frequently used):
 
-Summary: prints the one-line summary you also get when entering
-  a region (avatars in scope, scripted agents, new accounts,
-  people on your watch list), any time you want it. It works
-  in any region - even one where a busy sim has detection
-  paused - because it counts everyone in scope fresh, the
-  same way List All does. In a busy region the line also
-  tells you how many people the memory cap is holding back
-  ("detection tracking the first N"), so you get the full
-  picture on demand.
-List All: lists the people currently in scope - up to 20,
-  never yourself - with the same
-  details as the arrival messages, plus how far away from
-  you they were when the list was made (e.g. " | 25m away").
-  Lines appear as each person's account data arrives, and
-  the power button blinks while fetching. The list is made
-  fresh from the region itself by the HUD's listing script,
-  so it also works in regions where a busy sim has detection
-  paused - the list is everyone in scope NOW. A preamble
-  notes when a busy-region cap is in effect.
+Summary: prints a one-line census (avatars in scope,
+  scripted agents, new accounts, people on your watch list).
+  It takes a fresh sample of at most 60 entries from Second
+  Life's region list before filtering to your Area. It can
+  run while ordinary detection is paused, but its own memory
+  guard can reduce or refuse the count. New-account checks
+  can be partial, and the line labels that instead of claiming
+  a complete count.
+List All: lists up to 20 people in your Area, never yourself,
+  with the same details as arrival messages plus distance
+  when the list was made (e.g. " | 25m away"). It starts with
+  a fresh region list of at most 100 avatars, filters that
+  list to your Area, then trims the result to 20. Lines appear
+  as account data arrives and the power button blinks while
+  fetching. It can run while ordinary detection is paused,
+  subject to its own memory guard. It is not a complete list
+  of everyone in a busy region.
 Watch+: add someone to your watch list by avatar key
   (UUID), directly from the main menu (see section 5).
 Watch-: remove someone from your watch list.
@@ -133,7 +131,7 @@ Status: quick summary of on/off, Area (where the HUD is
   watching), watch count, and a warning naming any script
   that has stopped (all quiet when every script is
   healthy). The line ends with the build number
-  (e.g. "Build:122326108") - quote it when reporting an
+  (e.g. "Build:122726113") - quote it when reporting an
   issue. (Memory is NOT here
   anymore - use Settings > Debug > Status Check for that.)
 Settings: opens the settings submenu (below).
@@ -147,13 +145,15 @@ Area: where and how wide the HUD watches, in two steps.
   Step 1 asks WHERE:
   - Parcel: the parcel you are standing on. This is the
     default for a new HUD and the suggested choice.
-  - Region: the whole region you are in. In very busy areas
-    it can only track the first few dozen arrivals (the
-    number adapts to free memory).
+  - Region: the whole region you are in.
   - Radius: a sphere around you that travels with you.
-  Whichever you pick, the watch list is always checked against
-  the whole region - the Area setting only narrows the ordinary
-  arrival notices.
+  For every Area, detection applies its tracking cap to the
+  region list before Area filtering. In a busy region that cap
+  adapts to free memory and can omit people in any Area.
+  Whichever you pick, watch checks use the region list rather
+  than only your Area. The Area setting narrows ordinary arrival
+  notices. Low memory can pause watch alerts, and Second Life's
+  100-avatar list limit can hide entries.
   If you pick Radius, step 2 asks HOW WIDE: 10m, 25m, 50m,
   100m, or Custom (a pop-up text box). Nothing changes until
   you pick a size - if you press Back instead, your scope stays
@@ -171,11 +171,10 @@ Debug: opens the diagnostics submenu:
   version, your current settings, the private chat channel,
   the reseat channel, the linkset-data space, and one
   memory line for each of the four scripts, each as
-  "N free (P% used) | Build:122326108". Each script
-  carries its own build number, and a current release
-  often mixes them. Compare these builds with the VERSION
-  file on the project's GitHub page; there is no manual
-  update-check button in this build.
+  "N free (P% used) | Build:122726113". Each script
+  carries its own build number. Compare these builds with
+  the VERSION file on the project's GitHub page; there is no
+  manual update-check button in this build.
   The four memory lines can appear in any order - but a
   script that has halted shows NO line at all, and that gap
   is itself the diagnosis. The report also lists recent
@@ -234,18 +233,18 @@ Tips:
 - Moving your list to another copy of the HUD? That is not
   built into this version. Re-add your entries with Watch+
   on the new copy.
-- Watched people are announced when they enter or leave the
-  region you are in; ALWAYS region-wide, no matter which Area
-  you picked (Parcel, Region, or Radius). A smaller Area only
-  narrows the ordinary arrival notices; the watch list always
-  covers the whole region.
+- Watched people are checked against the region list while
+  detection runs, no matter which Area you picked (Parcel,
+  Region, or Radius). A smaller Area only narrows ordinary
+  arrival notices. Low memory can pause watch alerts, and
+  Second Life's 100-avatar list limit can hide entries.
 - One notice, not two: a watched person entering or leaving
   INSIDE your Area gets the ordinary ARRIVED or LEFT line
   with [WATCHED] - no separate "entered/left the region"
   line. The "entered/left the region" lines only appear for
   watch-list people who are outside your Area.
 - If YOU enter a region where someone on your list already is,
-  the HUD tells you right away:
+  the HUD tells you on its first detection pass:
 
 > WATCHED: Name is already in the region.
 
@@ -394,24 +393,27 @@ line: the total number of avatars in scope, how many are
 flagged as scripted agents, how many are new accounts, and how
 many are on your watch list. In very busy areas the HUD tracks
 only the first few dozen people - the number adapts to free
-memory - and you see that note ONCE when you arrive ("Very busy
-region - tracking the first N only"), not repeatedly.
-Summary and List All remind you of the cap on demand whenever
-it is in effect. Under memory pressure the New accounts count
-may read "N (only M of T checked)" - the HUD says so when it
-could only look up some of the people, so the number stays
-honest. Your watch list is always checked against
-everyone in the region, no matter how busy it is. You only hear
-full details about people who arrive AFTER you do. (While the
-summary is being prepared, the power button blinks; if a fetch
-ever gets stuck, the blink stops by itself after 3 minutes.)
+memory - and you can see "Very busy region - tracking the
+first N only" when the cap changes.
+Summary samples at most 60 region-list entries and List All
+shows at most 20 after scope filtering. When a cap changes the
+reported result, the output says so. Under memory pressure the
+New accounts count may read "N (only M of T checked)" when only
+some people could be looked up. Watch checks use the region list
+while detection runs, but low memory can pause them and Second
+Life's 100-avatar list limit can hide entries. You only hear full
+details about people who arrive AFTER you do. (While the summary
+is being prepared, the power button blinks; if a fetch ever gets
+stuck, the blink stops by itself after 3 minutes.)
 
 If script memory runs very low in a busy region, arrival and
 watch alerts pause (one line tells you so) and come back on
 their own as the region quiets down - the pause protects the
-HUD from crashing. Menus still work while alerts are paused,
-and the summary keeps working for a quick count.
-Settings > Debug > Status Check shows the live memory numbers.
+HUD from crashing. Menus still work while alerts are paused.
+Summary uses a separate capped census and can still provide a
+count when its own memory guard allows; it can also refuse the
+count. Settings > Debug > Status Check shows the live memory
+numbers.
 
 Some parcels have SCRIPTS DISABLED (welcome areas, infohubs,
 and some public sandboxes are set up that way). Second Life
@@ -434,11 +436,12 @@ Your settings and watch list are saved inside the HUD object
 itself and survive script resets. "Wipe" in the menu erases
 everything and restores the defaults.
 
-The HUD also looks after its own memory: every so often it
-restarts one of its scripts by itself to keep memory
-healthy. You may briefly see that script's ready line print
-again in chat - nothing is lost, no setting changes, and no
-action is needed.
+The HUD also looks after its own memory: when a script's
+low-memory reading and quiet-work gates are met, that script
+can reset itself. This is gate-driven, not a periodic restart.
+You may briefly see that script's ready line print again in
+chat - saved settings and the watch list remain in linkset
+data, and no action is needed.
 
 To move your watch list to another copy of the HUD (for
 example a replacement unit after an update), re-add your
@@ -520,9 +523,8 @@ alone again.)
    normal Second Life behavior, not a fault. Walk or fly
    into a parcel that allows scripts and the HUD wakes up
    by itself, explains the pause, and carries on.
-   If you are NOT in a scripts-disabled parcel, it is a
-   known Second Life scheduling glitch, not a problem with
-   the HUD or your settings. Try these in order:
+   If you are NOT in a scripts-disabled parcel, try these
+   recovery steps in order:
    - Cross into one more region, or teleport somewhere.
      That usually wakes it up.
    - Still silent? Take the HUD off, rez it on the ground,
@@ -552,13 +554,12 @@ the redeliver function on the SL Marketplace -
 https://marketplace.secondlife.com/stores/148048
 The scripts are full permission, so you can also copy the
 latest versions from the GitHub repository above and paste
-them into your HUD's inventory. If your HUD already runs
-round 111, paste Companion Script build 122526112 alone. If
-it runs round 110 or earlier, paste Data Script build 122526111
-and Companion Script build 122526112 together. Core Script
-and Registrar Script stay at build 122326108. Replace this
-notecard too. Use Status Check and the repository VERSION file
-to confirm what is running; the old Settings > Update button
-is removed.
+them into your HUD's inventory. For round 113, paste all four
+build 122726113 scripts together: Core Script, Data Script,
+Registrar Script and Companion Script. Replace this notecard
+too. This update path applies to every existing unit and avoids
+mixing endpoints from round 107 or earlier. Use Settings >
+Debug > Status Check and the repository VERSION file to confirm
+all four builds; the old Settings > Update button is removed.
 
 ==========================================================================

@@ -1,13 +1,13 @@
 // Opossum Labs Awareness HUD v1.1 - Core Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 122326108).
+// (build 122726113).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// The script is MPL-2.0 and must remain full permission and
-// source-visible if you redistribute it.
+// The script is MPL-2.0 and must remain full permission and source-visible
+// if you redistribute it.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
 // This script owns the settings, the watch list, the panel buttons,
@@ -15,6 +15,8 @@
 // other three scripts. It also owns the language name map and
 // publishes it to linkset data one code per key, so no reader ever
 // holds the whole map in its heap.
+// Round 113 changes "Menu = settings" to "Menu = main menu" in the
+// missing-help message. Detection, protocols and memory gates are unchanged.
 
 // ---------- constants and globals ----------
 integer MAX_WATCHED = 20;
@@ -43,7 +45,7 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "122326108";
+string BUILD_NUM = "122726113";
 
 integer CDBG_SLOTS = 8;
 
@@ -621,7 +623,7 @@ sendHelp()
         return;
     }
     notifyOwner("No help notecard found. Add one named '" + HELP_CARD +
-        "' to the HUD contents. Power = on/off (green = on), Sound = alert ping, Help = this guide, Menu = settings.");
+        "' to the HUD contents. Power = on/off (green = on), Sound = alert ping, Help = this guide, Menu = main menu.");
 }
 
 cDbg(string tag, string fields)

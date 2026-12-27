@@ -5,6 +5,42 @@ development round (121126093 = December 11 2026, round 93). Scripts changed in
 the same round share one build number. Status Check (Settings > Debug)
 prints all four builds; compare them with this repository's VERSION file.
 Entries are newest first, and each entry lists only the scripts that changed.
+Builder notes in older entries are historical; use the newest entry for the
+current update path.
+
+## Build 122726113 - round 113, 2026-12-27
+
+Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl,
+CompanionScript.lsl, HelpNotecard.txt, README.md, ARCHITECTURE.md,
+CHANGELOG.md, VERSION
+
+- Corrected: update instructions now require all four build 122726113
+  scripts together for every existing unit, plus the replacement help
+  notecard. This avoids the incomplete pre-108 upgrade paths in older
+  builder notes. New installations use the same four scripts.
+- Corrected: the main menu, Settings > Debug > Status Check navigation,
+  missing Help and Sound button behavior, direct worker output, language
+  lookup flow, adopt notices, List All and Summary caps, watch-alert pauses,
+  and Second Life's 100-avatar list limit are described as the code
+  behaves. Detection, Summary, and List All caps apply before Area
+  filtering where the source does so.
+- Corrected: retired Trace instructions and the claim that Companion prints
+  every chat line are removed. Core's missing-help message now calls Menu
+  the main menu. Data's header uses Watch+. Registrar's scan-wave comment
+  no longer says the initial region list is never held in memory.
+- Corrected: architecture notes no longer claim Core failure notices write
+  a current ring entry or Data's empty attached-list path logs an error.
+  Help now describes self-heal as gate-driven rather than periodic.
+- Unchanged: detection, protocols, memory gates, watch-list capacity, and
+  menu behavior. Core and Companion each change one output string; Data and
+  Registrar change comments and build stamps only.
+- Verification: static source and documentation audits only. No round-113
+  Second Life compile or field run has been performed, and no new boot or
+  settled memory reading is claimed.
+- Note for builders: paste all four build 122726113 scripts together and
+  replace the help notecard. Confirm all four builds with Settings > Debug >
+  Status Check and the repository VERSION file. The old Settings > Update
+  button remains removed.
 
 ## Build 122526112 - round 112, 2026-12-25
 

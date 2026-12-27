@@ -19,20 +19,22 @@ Second Life's own dataserver.
 
 | File | Role | Build |
 |---|---|---|
-| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 122326108 |
-| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 122526111 |
-| `RegistrarScript.lsl` | Arrival lookups, List All, census, self-heal | 122326108 |
-| `CompanionScript.lsl` | Menus, dialogs, all chat output, Watch+, Core watchdog, self-heal | 122526112 |
+| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 122726113 |
+| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 122726113 |
+| `RegistrarScript.lsl` | Arrival lookups, List All, census, self-heal | 122726113 |
+| `CompanionScript.lsl` | Menus, dialogs, most formatted chat output, Watch+, Core watchdog, self-heal | 122726113 |
 | `HelpNotecard.txt` | In-world help notecard | v1.1 |
 
-Current patch: Companion 122526112 renames the direct UUID add button
-Watch+ to pair with Watch-. Data 122526111, Core 122326108, and Registrar
-122326108 are unchanged. Round-111 units paste Companion 112 alone and
-replace the help notecard. Units on round 110 or earlier paste Data 111
-and Companion 112 together; do not paste either one alone for that
-upgrade. New builds paste all four scripts from the table above. The
-first round-111 field boot measured Data at 31,372 free and Companion at
-16,110 free; settled Status Check and the full field battery remain.
+Current round: build 122726113 corrects repository instructions and stale
+text in all four scripts. Detection, protocols, memory gates, and menu
+behavior are unchanged. Paste all four scripts from the table together and
+replace the help notecard when updating any existing unit; this also avoids
+mixing pre-108 endpoints. New installations use the same four files. Round
+113 has static source and documentation verification only, with no Second
+Life compile or field run. The latest field evidence remains the first
+round-111 boot: Core 6,634 free, Data 31,372 free, Registrar 12,992 free,
+and Companion 16,110 free. Settled Status Check readings and the full field
+battery remain outstanding.
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid
 renders on GitHub).
@@ -45,12 +47,10 @@ renders on GitHub).
    live in any prim of the linkset; the Core rebuilds its default panel
    placement on boot.
 2. Create a new script in the object, paste one file into it, save, and
-   repeat for all four scripts. For an update, round-111 units paste only
-   CompanionScript.lsl build 122526112. Units on round 110 or earlier paste
-   DataScript.lsl build 122526111 and CompanionScript.lsl build 122526112
-   together. Settings > Debug > Status Check prints each script's build
-   number and free memory. Compare the builds with VERSION to confirm what
-   is running.
+   repeat for all four scripts. For a round-113 update, paste all four build
+   122726113 scripts together and replace the help notecard. Settings >
+   Debug > Status Check prints each script's build number and free memory.
+   Compare the builds with VERSION to confirm what is running.
 3. Create a notecard, paste the help notecard text, and name it exactly
    `Awareness Hud Help` (the Core looks for this name).
 4. Wear the HUD. The first-time welcome flow walks you through the rest.
@@ -83,8 +83,8 @@ Core Script to make it pick the new name up.
 Missing buttons degrade, they do not break:
 
 - With no `Power Button` prim, the root prim acts as the power button.
-- A missing Help or Sound prim just leaves that one click inert; both
-  features stay reachable from the menu.
+- A missing Help or Sound prim leaves that button inert. The current menus
+  do not duplicate those actions, so add the missing prim for full panel function.
 - With no `Menu Button` prim there is no way to open the dialogs at
   all, so every build needs one.
 - Prims with other names never respond to clicks. Add as many
@@ -136,8 +136,9 @@ and prim count are all yours.
    If it ever ends up off screen, the help notecard's troubleshooting
    section documents the reseat command that brings it back; Status
    Check prints the reseat channel.
-7. Press the Menu Button and run Status Check: it prints all four
-   build numbers, which should match the builds table above.
+7. Press the Menu Button to open the main menu. Status is there; the
+   memory and build report is under Settings > Debug > Status Check. All
+   four builds should match the table above.
 
 ### Changing the fixed names
 
@@ -167,25 +168,26 @@ be reset at any time without losing settings or watch entries. This is what make
 self-heal resets safe: a worn-down script resets itself at a quiet
 moment and reads its state back from the bus on boot.
 
-One script owns the user's eyes. The Companion prints every line and
-builds every dialog. Workers send compact pipe-coded messages (see the
-channel table in ARCHITECTURE.md); the full human-readable text exists
-in exactly one heap. Full text strings are the most expensive thing in
-LSL - never duplicate them across scripts.
+One script owns most user-facing text. The Companion builds the dialogs
+and prints most formatted output. Workers send compact pipe-coded messages
+for those paths (see the channel table in ARCHITECTURE.md), while Core,
+Data, and Registrar print some ready lines and notices directly and
+Registrar prints List All directly. Keep full text in the script that
+prints it; full text strings consume heap, so do not duplicate them across
+scripts without a reason.
 
 Mirrors, not requests. Core broadcasts the settings and the watch list
 as mirrors (LM_UI_STATE, LM_WATCH_LIST). Workers ask for a SYNC push
 at boot instead of querying Core synchronously, so a restarting script is
 fully functional within one timer pass.
 
-Degrade honestly, never crash. Every memory-heavy path has a guard
-priced against live population (a listing costs roughly 102 bytes per
-avatar in the region), with the reserve anchored to the script's boot
-floor, a fit-cap that trims counts instead of failing, and an honest
-refusal line when the work genuinely does not fit.
-`llGetFreeMemory()` under-reports until Mono's lazy collector runs, so
-every guard nudges the collector before reading. Copy this pattern if
-you copy nothing else.
+Degrade honestly, never crash. Listing and census paths have guards
+priced against live population (the listing guard uses roughly 102 bytes
+per region avatar), with the reserve anchored to the script's boot floor,
+a fit-cap that trims counts instead of failing, and an honest refusal line
+when the work genuinely does not fit. `llGetFreeMemory()` under-reports
+until Mono's lazy collector runs, so the guards nudge the collector before
+reading. Copy this pattern if you copy nothing else.
 
 Liveness is a design, not an afterthought. Every script publishes a
 heartbeat to linkset data on a 15 second cadence (10 seconds for the
@@ -210,12 +212,14 @@ Invariants to respect when editing:
 
 - LSL compiles top-down: declare a global before any use of it.
 - The watch mirror holds CSV strings, not keys - cast before matching.
-- Fetches run in capped waves; never hold a whole region in one list.
+- Account-data requests run in waves of 3. List All starts from Second
+  Life's region list (at most 100 avatars), filters to scope, then trims
+  output to 20; Summary samples at most 60 before scope filtering.
 - Flush listing output at 10 lines or 900 bytes (llOwnerSay caps at 1024).
-- Paste only the scripts changed in the round. Round-111 units paste
-  Companion 122526112 alone; units on round 110 or earlier paste Data
-  122526111 and Companion 122526112 together. Per-script build stamps can
-  differ; read them back from Status Check and compare each one with VERSION.
+- For round 113, paste all four build 122726113 scripts together and
+  replace the help notecard. Later rounds may change fewer scripts; follow
+  the newest changelog entry. Read builds back from Settings > Debug >
+  Status Check and compare each one with VERSION.
 - User functions are defined above `default`; only event handlers live
   inside it. Audit function placement, global declarations, define-before-use,
   and every removed function's call sites, not just brace balance.
@@ -235,7 +239,17 @@ Invariants to respect when editing:
 ## Known issues and limitations
 
 - The watch list holds at most 20 entries.
-- In busy regions the memory guards trip on purpose: List All answers
+- Watch alerts use the region list while detection runs. Low memory can
+  pause arrival and watch alerts until memory recovers.
+- Second Life reports at most 100 avatars per pass to scripts, so extreme
+  crowds can omit people from detection, watch checks, Summary, and List All.
+- Detection applies its tracking cap to that region list before Area
+  filtering, so a busy region can omit people in Parcel or Radius scope too.
+- List All filters a fresh region list to the chosen scope and shows at
+  most 20 avatars. Summary samples at most 60 region-list entries before
+  scope filtering. Memory guards can reduce or refuse either report, and
+  new-account checks can be partial; the output labels these limits.
+- In busy regions the memory guards trip on purpose: List All can answer
   with a short memory note until the region quiets down. The HUD degrades
   instead of intentionally exceeding its memory guards.
 - Watch+ requires an avatar UUID. Watch List shows clickable name
@@ -250,13 +264,11 @@ Invariants to respect when editing:
   rule, not a fault.
 - Arrival details (account age, payment status) come from the
   dataserver and can lag a few seconds behind the arrival itself.
-- Crossing a region border or teleporting aborts any listing in
-  progress; the HUD re-adopts the new region silently on its first pass.
+- Travel can abort a listing in progress. A genuine region or parcel
+  change prints a notice and requests one adopt census on the first pass.
 - Sim freezes are Second Life scheduling, not HUD faults: the HUD waits
-  them out and catches up by itself, and Trace shows them.
-- Second Life itself reports at most 100 avatars per pass to scripts,
-  so in extreme crowds (100+) the HUD cannot see or announce everyone,
-  watched people included.
+  them out and catches up by itself. Status Check records gap and
+  starvation notes.
 
 ## Compatibility
 

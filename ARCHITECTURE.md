@@ -2,26 +2,27 @@
 
 Four scripts, one logical object. Each script lives in the LSL `default` state only, so the "states" below are conceptual: each script is a set of event handlers (timer, listen, touch, link_message, dataserver) sharing globals, plus a shared memory bus. Durable settings and the watch list live in linkset data under the `SMH.*` prefix, so any script can reset without losing them.
 
-Current rounds: Core 108 (build 122326108), Data 111 (122526111), Registrar 108 (122326108), Companion 112 (122526112), all v1.1. A unit already on round 111 pastes Companion 112 alone. A unit on round 110 or earlier pastes Data 111 and Companion 112 together.
+Current rounds: Core 113, Data 113, Registrar 113, and Companion 113 all carry build 122726113 and v1.1. To update any existing unit, paste all four current scripts together and replace the help notecard. This also avoids mixing pre-108 endpoints. Round 113 changes build stamps, comments, two user-facing text strings, and documentation; detection, protocols, memory gates, and menu behavior are unchanged.
 
 ## The Big Picture
 
-The Core holds configuration and drives the power light. The Data Script is only the detection engine. The Registrar does every account-data fetch (the memory-heavy work) and all listings. The Companion is the only script that talks to the wearer: menus, dialogs, and every chat line. Round 111 removed the nearest-avatar picker, encounter log, debug-log reader, and manual update check to restore heap headroom. Round 112 labels the direct UUID add button Watch+ to pair with Watch-.
+The Core holds configuration and drives the power light. The Data Script is the detection engine. The Registrar does every account-data fetch and the account-data listings. The Companion owns menus, dialogs, and most formatted chat output. Core, Data, and Registrar print some ready lines and notices directly, and Registrar prints List All directly. Round 111 removed the nearest-avatar picker, encounter log, debug-log reader, and manual update check to restore heap headroom. Round 112 labels the direct UUID add button Watch+ to pair with Watch-. Round 113 corrects stale instructions and claims without changing detection or protocols.
 
 ```mermaid
 flowchart TB
   wearer["Wearer: touch, menus, typed text, chat"]
   region["Region: agent list, dilation"]
   ds["Dataserver: born dates, payment status"]
-  core["Core r108: settings, watch list, persistence, power light, failure sweep"]
-  data["Data r111: detection engine, sweeps, watch alerts"]
-  reg["Registrar r108: arrival lookups, List All, census"]
-  comp["Companion r112: menus, dialogs, every chat line, Core watchdog"]
+  core["Core r113: settings, watch list, persistence, power light, failure sweep"]
+  data["Data r113: detection engine, sweeps, watch alerts"]
+  reg["Registrar r113: arrival lookups, List All, census"]
+  comp["Companion r113: menus, dialogs, most formatted output, Core watchdog"]
   subgraph lsd["Linkset data bus, SMH. prefix"]
     prefs["settings: owner, enabled, scope, range, ping, lastpt, cap"]
     watch["watch list CSV"]
     beats["heartbeats: corehb, hb, rhb, chb"]
     rings["rings: err, gap, starve; legacy dlog-gated debug and encounter keys remain"]
+    langs["language names: lang.*"]
   end
   wearer -->|"panel button touches"| core
   wearer -->|"menu clicks, typed UUID or radius"| comp
@@ -31,10 +32,11 @@ flowchart TB
   core -->|"UI_STATE"| comp
   region -->|"llGetAgentList every 2 s"| data
   data -->|"LOOK key for each new arrival"| reg
-  data -->|"CENSUS A on region adopt"| reg
+  data -->|"CENSUS A on region or parcel adopt"| reg
   core -->|"SCAN and CENSUS relay"| reg
   reg -->|"born and pay queries"| ds
-  reg <-->|"language ask and answer"| comp
+  core -->|"publishes lang.* names"| langs
+  reg -->|"reads and caches lang.* names"| langs
   reg -->|"finished arrival row"| core
   core -->|"A: the arrival line"| comp
   reg -->|"C census"| comp
@@ -52,16 +54,18 @@ flowchart TB
   data -->|"gap, err, legacy dbg"| rings
   reg -->|"err, legacy rdbg"| rings
   comp -->|"err"| rings
-  comp -->|"chat lines"| wearer
-  reg -->|"List All lines direct"| wearer
+  comp -->|"menus and most formatted chat"| wearer
+  core -->|"status, failure and help notices direct"| wearer
+  data -->|"ready, adopt and resume notices direct"| wearer
+  reg -->|"ready, List All and census refusals direct"| wearer
 ```
 
 The two safety loops worth calling out:
 
-- Core sweeps the three worker heartbeats (`hb`, `rhb`, `chb`); a stale one fails the power light to a red blink and writes a failure ring entry.
+- Core sweeps the three worker heartbeats (`hb`, `rhb`, `chb`); a stale one fails the power light to a red blink and prints a chat notice. Its legacy `cdbg` write is disabled when Companion boot clears `dlog`.
 - The Companion watches Core the same way (`corehb`, stale after 120 seconds) because a dead Core cannot report itself. Whoever notices, the wearer sees the light.
 
-## Core Script (r108) - settings, watch list, power light, language map
+## Core Script (r113) - settings, watch list, power light, language map
 
 The Core owns every preference and the watch list, persists all of it to linkset data, and relays menu commands to the right worker. It publishes the language map at boot as one linkset-data key per language code. It still contains the legacy UPDCHK relay from r106, but the paired round-111 Companion and Data remove both endpoints, so that path is inert in the current set. Its legacy cdbg writer and dlog-gated Registrar debug reader also remain; Companion boot clears dlog, disabling those paths. It never touches the in-world dataserver. It lives in the root prim by necessity: clicks on the unscripted button prims fall through to the root prim, so the Core only receives them from there. It never writes the setup marker: the Companion owns it, and a Core overwrite after a Wipe re-armed the welcome on a later self-heal (r96 field report). Since r108 the heartbeat, stall watch and failure sweep run at 15 seconds rather than every timer pass; the gap record and power light stay on the 5 second timer, and the watchdog threshold is the named constant `HB_STALE`, mirrored in the Companion with a keep-in-sync comment.
 
@@ -69,13 +73,13 @@ The Core owns every preference and the watch list, persists all of it to linkset
 flowchart TD
   boot["state_entry: load settings from linkset, place panel prims, broadcast UI_STATE, ask workers for SYNC"] --> idle["Idle: timer every 5 s, or 0.5 s while the light blinks"]
   idle -->|"touch: power button"| power["setPower: save pref, broadcast UI_STATE"]
-  idle -->|"touch: other panel prims"| panel["scope, ping sound, reseat hint"]
-  idle -->|"owner chat command"| chatcmd["handleCmd: reseat and friends"]
-  idle -->|"UI_CMD from Companion"| uicmd["SYNC: push watch and settings mirrors, SCAN and CENSUS relayed, ADD or REMOVE watch, WIPE, STATUS; legacy UPDCHK relay is inert in r111"]
+  idle -->|"touch: other panel prims"| panel["help, ping sound, menu open"]
+  idle -->|"owner chat command"| chatcmd["applyDefaultPlacement and confirmation"]
+  idle -->|"UI_CMD from Companion"| uicmd["SYNC: push watch and settings mirrors, SCAN and CENSUS relayed, ADD or REMOVE watch, WIPE, STATUS; legacy UPDCHK relay is inert in the current set"]
   uicmd --> watchedit["addWatch or removeWatchByIndex: save CSV to SMH.watch, broadcast LM_WATCH_LIST"]
   idle -->|"every pass"| hb["publish corehb heartbeat"]
   idle -->|"every pass"| sweep["checkFailures: hb, rhb, chb freshness"]
-  sweep -->|"one stale"| fail["red failure blink, ring entry naming the script"]
+  sweep -->|"one stale"| fail["red failure blink and chat notice naming the script"]
   idle -->|"every pass"| light["lightTick: the power light vocabulary"]
   wipe["doWipe: delete every SMH key"] --> fresh["all scripts reboot into a clean HUD, welcome flow re-runs"]
 ```
@@ -98,15 +102,15 @@ stateDiagram-v2
 
 Reseat recovery: `lastpt` records the panel position and the reseat command rebuilds the default placement. The Core publishes the owner-stable reseat channel to `SMH.resetchan` at boot, and Status Check prints it as the Reseat field; the menu Channel line is a different, per-boot random channel.
 
-## Data Script (r111) - the detection engine
+## Data Script (r113) - the detection engine
 
-One timer, one sweep loop, no dataserver, no HTTP, and no dialog listener. Every 2 seconds it fetches the region agent list, filters it to scope, and diffs it against what it already knows. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing. Round 111 removed the nearest-avatar Watch+ picker and the manual update check, including their globals, listener, timer expiry paths, and memory-reply collector. The direct UUID add action stays in the Companion; round 112 labels its button Watch+. Its legacy dbg writer also remains but is disabled when Companion boot clears dlog. Since r108 the heartbeat write is throttled to 15 seconds; the 2 second sweep itself is unchanged. Since r110 `state_entry` seeds `gParcelId` from the current parcel, so a fresh owner or rewear cannot run a second adopt census when the first parcel check would otherwise see a null ID. A genuine later parcel change still re-adopts and runs one census.
+One timer, one sweep loop, no dataserver, no HTTP, and no dialog listener. Every 2 seconds it fetches the region agent list, applies its tracking cap to that returned list, filters the capped list to scope, and diffs it against what it already knows. The cap therefore applies before Area filtering in Parcel, Region, and Radius scope. It degrades honestly: a memory-guard ladder narrows the tracking cap in busy regions instead of crashing. Round 111 removed the nearest-avatar Watch+ picker and the manual update check, including their globals, listener, timer expiry paths, and memory-reply collector. The direct UUID add action stays in the Companion; round 112 labels its button Watch+. Round 113 corrects comments and the build stamp only. Its legacy dbg writer also remains but is disabled when Companion boot clears dlog. Since r108 the heartbeat write is throttled to 15 seconds; the 2 second sweep itself is unchanged. Since r110 `state_entry` seeds `gParcelId` from the current parcel, so a fresh owner or rewear cannot run a second adopt census when the first parcel check would otherwise see a null ID. A genuine later parcel change still re-adopts and runs one census.
 
 ```mermaid
 flowchart TD
   boot["state_entry: seed parcel ID, ask SYNC, start 2 s timer"] --> loop["Timer every 2 s"]
   loop --> agents["llGetAgentList region-wide"]
-  agents --> scope["scope filter: parcel, radius, or region, plus tracking-cap ladder"]
+  agents --> scope["tracking cap, then scope filter: parcel, radius, or region"]
   scope --> tight["memory tight: cap ladder narrows, N MEMPAUSE note, timer drops to 10 s"]
   tight --> loop
   scope --> wd["watch diff against watch mirror"]
@@ -115,17 +119,17 @@ flowchart TD
   scope --> diff["arrival diff against the known pad"]
   diff -->|"new in scope"| look["LOOK key to the Registrar"]
   diff -->|"gone"| out["OUT event to Core"]
-  diff -->|"first pass in a new region or parcel"| census["CENSUS A to the Registrar, silent adopt"]
+  scope -->|"first pass in a new region or parcel"| census["CENSUS A to the Registrar, adopt notice and summary"]
   loop --> dilate["dilation watch: D low or D ok note"]
   loop --> hbpass["publish hb heartbeat, record gap diagnostics"]
-  agents --> corrupt["corrupt or empty list: drop the pass, ring entry"]
+  agents --> corrupt["empty attached list: drop the pass without a ring entry"]
 ```
 
 Everything above flows out as events and notes; the Registrar does the actual account lookups, so a slow dataserver never stalls detection. Data still answers LM_MEM_ASK for Status Check, but no longer collects LM_MEM_TELL replies for an update comparison.
 
-## Registrar Script (r108) - lookups, listings, census
+## Registrar Script (r113) - lookups, listings, census
 
-The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All of its row-pipeline request kinds share one pipeline with memory guards priced against live population with reserves anchored to the boot floor. The adopt census parks while the arrival pipeline is busy and the timer starts it once the pipeline drains; since r105 even the region list build is guarded - the census refuses to build its list unless roughly 150 bytes per present agent plus the boot reserve are free, because r104 collided 20 seconds after boot building an unguarded list, and a manual Summary says so in chat when it refuses. Born dates are cached in linkset data, one key per avatar seen: a known person costs no born ask on arrival or census, a census over known people lands instantly, and the cache family is pool-bounded and cleared by Wipe. Every internal cap is priced against the same floor - arrival rows at 400 bytes each with a minimum of 1, request-table rows at 160 bytes - so a thin boot degrades arrivals to honest partial entries instead of colliding. The Watch+ picker moved out in r105 and the manual update check followed in r106 (both to Data), and round 111 removed both from Data; a helper-extraction diet tried in r103 was reverted in r104 when the field floor showed Mono's per-function overhead costs more than the dedupe saves. Since r108 the housekeeping timer is adaptive: 2 seconds while a listing, census or pipeline is in flight and 10 seconds idle, waking to the fast cadence the moment a link message arrives. Only the idle-to-fast transition resets the timer, so a message flood cannot starve housekeeping, and the heartbeat write is throttled to 10 seconds. Its legacy AE census emission and dlog-gated debug writer remain in r108; the paired Companion clears dlog and has no AE handler.
+The fourth script exists for one reason: listing memory. Every dataserver pipeline lives here against a nearly empty 64 KB Mono budget, so a listing collision can no longer kill detection. All of its row-pipeline request kinds share one pipeline with memory guards priced against live population with reserves anchored to the boot floor. The adopt census parks while the arrival pipeline is busy and the timer starts it once the pipeline drains; since r105 even the region list build is guarded - the census refuses to build its list unless roughly 150 bytes per present agent plus the boot reserve are free, because r104 collided 20 seconds after boot building an unguarded list, and a manual Summary says so in chat when it refuses. Born dates are cached in linkset data, one key per avatar seen: a known person costs no born ask on arrival or census, a census over known people lands instantly, and the cache family is pool-bounded and cleared by Wipe. Every internal cap is priced against the same floor - arrival rows at 400 bytes each with a minimum of 1, request-table rows at 160 bytes - so a thin boot degrades arrivals to honest partial entries instead of colliding. The Watch+ picker moved out in r105 and the manual update check followed in r106 (both to Data), and round 111 removed both from Data; a helper-extraction diet tried in r103 was reverted in r104 when the field floor showed Mono's per-function overhead costs more than the dedupe saves. Since r108 the housekeeping timer is adaptive: 2 seconds while a listing, census or pipeline is in flight and 10 seconds idle, waking to the fast cadence the moment a link message arrives. Only the idle-to-fast transition resets the timer, so a message flood cannot starve housekeeping, and the heartbeat write is throttled to 10 seconds. Its legacy AE census emission and dlog-gated debug writer remain; the paired Companion clears dlog and has no AE handler. Round 113 corrects the scan-wave comment and build stamp only.
 
 ```mermaid
 flowchart TD
@@ -141,7 +145,7 @@ flowchart TD
   entry --> kindX["X: census counters, then one C summary to the Companion"]
 ```
 
-List All runs in capped waves so the heap never holds the whole region at once. The census counts new accounts, scripted agents, and watched people in one summary line, with born-date asks budgeted against free memory.
+List All fetches Second Life's region list, caps that input at 100, filters to scope, and trims output to 20. Account-data requests then run in waves of 3. The initial region list can therefore hold up to 100 keys; the wave pipeline limits pending account lookups, not that initial list. Summary samples at most 60 region-list entries before scope filtering. The census counts new accounts, scripted agents, and watched people in one summary line, with born-date asks budgeted against free memory; partial checks are labeled.
 
 Self-heal: at a quiescent moment with free memory halved against this boot's floor, the Registrar gcNudges, re-reads, logs a `selfheal` ring entry, stamps `SMH.rheal`, and resets itself - at most once per 600 s, and the stamp is read back at boot so the limit survives the reset it gates. The gates: no scan wave (`gScanCount`), no census (`gCensusLeft`), no buffered listing lines (`gScanLines`), no pending rows (`gPending`). The 600 s rate-limit timestamp lives in linkset data because a plain global re-arms on every reset - the r94 field log caught looped resets 2 s apart despite the r91 limit.
 
@@ -153,9 +157,9 @@ stateDiagram-v2
   SelfHeal --> Boot : llResetScript, at most once per 600 s, stamp read back at boot
 ```
 
-## Companion Script (r112) - menus, dialogs, the text valve
+## Companion Script (r113) - menus, dialogs, most formatted output
 
-Every word the wearer reads comes from here, including the system notes whose full text is far too big to keep in the workers. It owns the menu tree, welcome flow, direct Watch+ UUID entry, Watch List, Status Check, Core watchdog, and self-heal. Round 111 removed the encounter log, Dump/Debug Log reader and toggle, update verdicts, and Watch+ handshake. Round 112 renamed the direct UUID add button from Manual Add to Watch+ and updated its listener; the text box and ADD protocol are unchanged. The main menu is Summary, List All, Watch+, Watch-, Watch List, Status, Settings. The welcome dialog expires after 60 seconds: an ignored welcome no longer blocks the self-heal gate. A garbage-collection nudge precedes every low-memory and self-heal reading, and each boot records its free memory as a CBOOT error-ring entry. Since r109 `gcNudge` is defined above `default` with the other helpers; r108 placed it inside the state and failed to compile. Boot also clears the legacy `SMH.dlog` enable flag, disabling the legacy worker debug writers and the Core's old debug reader.
+The Companion owns menus, dialogs, and most formatted chat output. Core, Data, and Registrar print some ready lines and notices directly, and Registrar prints List All directly. The Companion owns the menu tree, welcome flow, direct Watch+ UUID entry, Watch List, Status Check, Core watchdog, and self-heal. Round 111 removed the encounter log, Dump/Debug Log reader and toggle, update verdicts, and Watch+ handshake. Round 112 renamed the direct UUID add button from Manual Add to Watch+ and updated its listener; the text box and ADD protocol are unchanged. Round 113 removes stale Trace wording from Status Check and corrects the header; no protocol, menu, watchdog, or memory-gate behavior changes. The main menu is Summary, List All, Watch+, Watch-, Watch List, Status, Settings. The welcome dialog expires after 60 seconds: an ignored welcome no longer blocks the self-heal gate. A garbage-collection nudge precedes every low-memory and self-heal reading, and each boot records its free memory as a CBOOT error-ring entry. Since r109 `gcNudge` is defined above `default` with the other helpers; r108 placed it inside the state and failed to compile. Boot also clears the legacy `SMH.dlog` enable flag, disabling the legacy worker debug writers and the Core's old debug reader.
 
 ```mermaid
 stateDiagram-v2
@@ -177,7 +181,7 @@ stateDiagram-v2
   Remove --> Main : Back
   Main --> Typing : Watch+ UUID or custom radius, gMode set
   Typing --> Idle : submitted or expired
-  Main --> ChatOut : Summary, List All, Watch List, Status fire their requests and print
+  Main --> ChatOut : Summary, Watch List, Status and List All requests
 ```
 
 Alongside the menu tree, the timer runs three standing jobs:
@@ -213,7 +217,7 @@ sequenceDiagram
   M ->> W: the arrival line in chat
 ```
 
-Variations on this path: a watched arrival also fires a `WFOUND` or `WIN` event with the alert ping; the first arrival in a new region also triggers the adopt census, which comes back as the one-line ARRIVAL SUMMARY; a scripted agent is marked in the arrival line and census count; and a sim running slow adds the short `D` slowdown line. No encounter history is written.
+Variations on this path: a watched arrival also fires a `WFOUND` or `WIN` event with the alert ping when enabled; arriving in a new region or parcel also triggers the adopt census on the first detection pass, which comes back as the one-line ARRIVAL SUMMARY; a scripted agent is marked in the arrival line and census count; and a sim running slow adds the short `D` slowdown line. No encounter history is written.
 
 ## Reference: The Bus
 

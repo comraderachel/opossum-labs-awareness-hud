@@ -1,7 +1,7 @@
 // Opossum Labs Awareness HUD v1.1 - Data Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
 // Version 1.1 - the current release, carrying the most recent fixes
-// (build 122526111).
+// (build 122726113).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -13,8 +13,9 @@
 // This script is the detection engine: a 2 s sweep loop that diffs the
 // region against what it already knows and hands every account
 // lookup to the Registrar. It never touches the dataserver. Round 111
-// removes the nearest-avatar picker and manual update check; Manual Add
-// stays in the Companion and updates come from the repo or redelivery.
+// removed the nearest-avatar picker and manual update check. The Companion's
+// direct UUID action is Watch+; updates come from the repo or redelivery.
+// Round 113 corrects comments and the build stamp only.
 
 // ---------- constants and globals ----------
 integer LM_SAY = 19027;
@@ -30,7 +31,7 @@ integer LM_MEM_ASK = 19036;
 integer LM_MEM_TELL = 19037;
 
 string P = "SMH.";
-string BUILD_NUM = "122526111";
+string BUILD_NUM = "122726113";
 
 integer ERR_LOG_SLOTS = 10;
 
@@ -256,9 +257,9 @@ travelReset(string why)
 
 }
 
-// the 2 s detection pass: region list -> scope filter -> watch diff
-// -> arrival diff. Scope filter and tracking cap follow the settings
-// mirror broadcast by the Core Script.
+// the 2 s detection pass: region list -> tracking cap -> scope filter
+// -> watch diff -> arrival diff. The cap applies before Area filtering.
+// Scope filter and tracking cap follow the Core Script's settings mirror.
 sweep()
 {
 
