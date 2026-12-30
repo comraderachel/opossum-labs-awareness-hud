@@ -25,38 +25,11 @@ name lookups come from Second Life's own dataserver.
 | `CompanionScript.lsl` | Menus, dialogs, formatted output, Watch+ name lookup, Core watchdog, self-heal | 122926116 |
 | `HelpNotecard.txt` | In-world help notecard | v1.2 release candidate |
 
-Current release candidate: build 122926116 is the round-116 v1.2 candidate
-pushed to GitHub main. Final v1.2 tagging remains gated on the outstanding
-field tests.
-It groups the post-v1.1 memory and resilience work, including the round-111
-memory diet and its feature removals, into v1.2. Round 114 replaced
-Settings > Debug with direct Settings > Status Check. Round 115 keeps
-routine boot canaries out of the error ring and clarifies the report labels.
-Round 116 adds Watch+ legacy-name and username lookup in the Companion and
-full UUID hex validation in the Core. It also fixes Watch- reopening from a
-stale mirror: the dialog now waits for the Core's updated watch-list broadcast.
-UUID input remains direct; display names are not resolved. Detection,
-account-data protocols, and memory gates are unchanged. Paste all four
-release-candidate scripts together and replace the help notecard for testing. Round 114 compiled and ran on an alt: boot readings
-were Core 6,634 free, Data 31,372, Registrar 12,992, and Companion 16,622;
-the supplied settled readings were Core 3,922, Data 30,548, Registrar 10,396,
-and Companion 16,622, with 124,959 bytes of linkset data free. Round 115 has
-since compiled, completed setup, and passed a fresh direct Status Check on an
-alt. Fresh post-setup free readings were Core 4,074, Data 30,696, Registrar
-10,862, and Companion 16,524, with 129,586 bytes of linkset data free. A later
-Round 115 List All log printed all 9 rows for a 9-avatar header and tagged the
-same 3 watched avatars shown in the roster; ping, help, and power toggles also
-responded. Round 116 has since compiled and passed a user-supplied smoke log.
-Watch+ resolved redacted-avatar-1 to redacted-avatar-1 and added the UUID, resolved
-redacted-avatar-2 and rejected a duplicate, and returned the not-found path for
-redacted-avatar-3. Status Check reported matching builds, Diagnostics: none
-recorded, fresh free memory of Core 6,144, Data 29,004, Registrar 12,632,
-and Companion 13,672 bytes, with 123,441 bytes of linkset data free at 5%
-used. These are immediate readings, not settled wear-session measurements.
-A 20:50 follow-up removed redacted-avatar-4 through a paged Watch- dialog, and the
-refreshed dialog omitted her. Repeated Watch- edge cases, direct-UUID,
-timeout and throttle behavior, offline and display-name cases, settled
-readings, and the full field battery remain outstanding.
+Current release candidate: v1.2 RC, build 122926116, pushed to GitHub main.
+Watch+ accepts UUIDs, legacy names, and usernames. UUID validation is stricter,
+and Watch- refreshes from the authoritative watch list. Paste all four scripts
+together and replace the help notecard. Final v1.2 tagging remains gated on
+field testing.
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid
 renders on GitHub).
