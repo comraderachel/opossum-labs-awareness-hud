@@ -1,7 +1,7 @@
-// Opossum Labs Awareness HUD v1.1 - Companion Script
+// Opossum Labs Awareness HUD v1.2 - Companion Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
-// Version 1.1 - the current release, carrying the most recent fixes
-// (build 122726113).
+// Version 1.2 - draft release candidate for field testing
+// (build 122926116).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -17,6 +17,12 @@
 // debug-ring reader, update verdicts and nearest-avatar picker to restore
 // memory headroom. Round 112 labels the direct UUID add button Watch+ to
 // pair with Watch-. Round 113 corrects this header and Status Check text.
+
+// Round 114 replaces Settings > Debug with direct Settings > Status Check.
+// Round 115 removes routine boot canaries from the error ring and clarifies Status Check labels.
+// Round 116 adds one-shot legacy name and username lookup to Watch+.
+// UUID input stays direct; display names are not resolved by llRequestUserKey.
+// Watch- waits for the Core watch-list broadcast before reopening its dialog.
 
 // ---------- constants and globals ----------
 integer LM_LANG_ASK = 19024;
@@ -36,9 +42,9 @@ integer MENU_TIMEOUT = 60;
 
 string P = "SMH.";
 
-string BUILD_NUM = "122726113";
+string BUILD_NUM = "122926116";
 
-string HUD_VERSION = "1.1";
+string HUD_VERSION = "1.2";
 
 integer ERR_LOG_SLOTS = 10;
 
@@ -55,6 +61,7 @@ integer gModeExpiry = 0;
 integer gMenu = 0;
 
 integer gRemPage;
+integer gRemRefresh;
 
 integer gMemShowT;
 
@@ -83,6 +90,13 @@ integer gEnabled = TRUE;
 integer gScope = 0;
 integer gRange = 25;
 list gWatch = [];
+
+// Watch+ name resolution: one asynchronous request, bounded by the
+// existing timer. Only the resolved UUID crosses the existing ADD wire.
+key gNameQuery;
+string gNameInput = "";
+integer gNameDeadline = 0;
+integer NAME_TIMEOUT = 30;
 
 integer strBytes(string s)
 {
@@ -312,7 +326,7 @@ handleSay(string str, key id)
 
         string code = llList2String(f, 1);
         if (code == "MEMPAUSE")
-            llOwnerSay("Low memory - alerts are paused so the HUD does not crash, and come back as the region quiets. Status Check (Settings > Debug) shows the numbers.");
+            llOwnerSay("Low memory - alerts are paused so the HUD does not crash, and come back as the region quiets. Settings > Status Check shows the numbers.");
         else if (code == "BUSY")
         {
 
@@ -404,18 +418,7 @@ showSettingsMenu()
     gMenu = 1;
     llDialog(llGetOwner(),
         "Settings\n" + uiStatus(),
-        ["Area", "Debug", "Wipe", "Back"],
-        gChannel);
-}
-
-showDebugMenu()
-{
-
-    gMode = 0;
-    gMenu = 7;
-    llDialog(llGetOwner(),
-        "Diagnostics\nStatus Check reports settings, memory, linkset data and recent errors.",
-        ["Status Check", "Back"],
+        ["Area", "Status Check", "Wipe", "Back"],
         gChannel);
 }
 
@@ -630,8 +633,15 @@ state_entry()
         gBootFree = llGetFreeMemory();
         llOwnerSay("Companion ready (Build " + BUILD_NUM +
             "). Memory: " + memPct(gBootFree));
-// boot canary: the ring data prices the next gate re-price round
-        watchRing("CBOOT|free=" + (string)gBootFree);
+// round 115 keeps routine boot memory out of the error ring and
+// removes legacy CBOOT entries left by earlier builds
+        integer bootIndex;
+        for (bootIndex = 0; bootIndex < ERR_LOG_SLOTS; bootIndex++)
+        {
+            string bootKey = P + "err" + (string)bootIndex;
+            if (llSubStringIndex(llLinksetDataRead(bootKey), "|Companion|CBOOT|") != -1)
+                llLinksetDataDelete(bootKey);
+        }
     }
 
 // owner change resets everything
@@ -648,6 +658,18 @@ state_entry()
     {
 
         integer now = llGetUnixTime();
+
+// a late answer after this deadline is ignored because the query handle
+// has been cleared; the wearer can retry or use a UUID instead
+        if (gNameQuery != NULL_KEY && now >= gNameDeadline)
+        {
+            string requested = gNameInput;
+            gNameQuery = NULL_KEY;
+            gNameInput = "";
+            gNameDeadline = 0;
+            llOwnerSay("Name lookup timed out for " + requested +
+                ". Try again or paste a UUID.");
+        }
 
         if (now - gChbSent >= 15)
         {
@@ -722,7 +744,8 @@ state_entry()
         }
 
 // self-heal: below 2000 free AND below half this boot's floor,
-// at a quiescent moment, at most once per 600 s. The relative gate
+// at a quiescent moment with no name lookup pending, at most once per 600 s.
+// The relative gate
 // cannot fire on a fresh boot; the r108 field log caught the old
 // absolute line firing at 1542/1584 boot and again at 1876 after a
 // 2262 boot. The timestamp is written to linkset data and read back
@@ -730,7 +753,7 @@ state_entry()
 // caught looped resets 2 s apart), so the stamp must survive the
 // reset it gates
         if (cf < 2000 && cf * 2 < gBootFree &&
-            gMode == 0 && !gWelcome && gSetupDue == 0 && !gCoreWatch &&
+            gMode == 0 && gNameQuery == NULL_KEY && !gWelcome && gSetupDue == 0 && !gCoreWatch &&
             now - gHealLast >= 600)
         {
             gHealLast = now;
@@ -762,7 +785,27 @@ state_entry()
 
     }
 
-// menu clicks and typed input (UUID, radius)
+// name answers arrive here; unrelated dataserver traffic is ignored.
+// If another script shares this prim, its own dataserver handler also
+// sees the event and ignores this unknown query handle in the same way.
+    dataserver(key queryId, string data)
+    {
+        if (gNameQuery == NULL_KEY || queryId != gNameQuery)
+            return;
+        string requested = gNameInput;
+        gNameQuery = NULL_KEY;
+        gNameInput = "";
+        gNameDeadline = 0;
+        if (data == (string)NULL_KEY)
+        {
+            llOwnerSay("No avatar found for " + requested +
+                ". Use First Last, first.last, or a UUID. Display names are not resolved.");
+            return;
+        }
+        llMessageLinked(LINK_SET, LM_UI_CMD, "ADD|" + data, "");
+    }
+
+// menu clicks and typed input (UUID, legacy name, username, radius)
     listen(integer channel, string name, key id, string msg)
     {
         if (channel != gChannel || id != llGetOwner())
@@ -772,8 +815,34 @@ state_entry()
         if (gMode == 1)
         {
             gMode = 0;
-
-            llMessageLinked(LINK_SET, LM_UI_CMD, "ADD|" + msg, "");
+            if (msg == "")
+            {
+                llOwnerSay("Enter an avatar UUID, legacy name, or username.");
+                return;
+            }
+// UUID-shaped input keeps the old zero-lookup path. The Core performs
+// the full hex validation before anything enters the watch list.
+            if (llStringLength(msg) == 36)
+            {
+                llMessageLinked(LINK_SET, LM_UI_CMD, "ADD|" + msg, "");
+                return;
+            }
+            if (gNameQuery != NULL_KEY)
+            {
+                llOwnerSay("A name lookup is already running. Please wait.");
+                return;
+            }
+            gNameInput = msg;
+            gNameDeadline = llGetUnixTime() + NAME_TIMEOUT;
+            gNameQuery = llRequestUserKey(msg);
+            if (gNameQuery == NULL_KEY)
+            {
+                gNameInput = "";
+                gNameDeadline = 0;
+                llOwnerSay("Name lookup could not start. Try again shortly or paste a UUID.");
+                return;
+            }
+            llOwnerSay("Looking up avatar: " + msg);
             return;
         }
         if (gMode == 2)
@@ -810,11 +879,15 @@ state_entry()
         }
         if (msg == "Watch+")
         {
-
+            if (gNameQuery != NULL_KEY)
+            {
+                llOwnerSay("A name lookup is already running. Please wait.");
+                return;
+            }
             gMode = 1;
             gModeExpiry = llGetUnixTime() + MENU_TIMEOUT;
             llTextBox(llGetOwner(),
-                "Paste the avatar key (UUID) to watch, then Submit:",
+                "Enter an avatar UUID, legacy name (First Last), or username (first.last):",
                 gChannel);
             return;
         }
@@ -839,12 +912,6 @@ state_entry()
         if (msg == "Status")
         {
             llMessageLinked(LINK_SET, LM_UI_CMD, "STATUS", "");
-            return;
-        }
-        if (msg == "Debug")
-        {
-
-            showDebugMenu();
             return;
         }
         if (msg == "Status Check")
@@ -873,12 +940,12 @@ state_entry()
                     P + "err" + (string)((en + ek) % ERR_LOG_SLOTS));
                 if (e != "")
                 {
-                    llOwnerSay("Debug error: " + e);
+                    llOwnerSay("Diagnostic: " + e);
                     shown = shown + 1;
                 }
             }
             if (shown == 0)
-                llOwnerSay("Debug errors: none recorded.");
+                llOwnerSay("Diagnostics: none recorded.");
             gMemShowT = llGetUnixTime();
             llMessageLinked(LINK_SET, LM_MEM_ASK, "", "");
             return;
@@ -905,7 +972,7 @@ state_entry()
                 else
                     showAreaMenu();
             }
-            else if (gMenu == 2 || gMenu == 7)
+            else if (gMenu == 2)
                 showSettingsMenu();
             else
                 showMainMenu();
@@ -957,13 +1024,16 @@ state_entry()
             num <= llGetListLength(gWatch))
         {
             gMenu = 0;
+// Linked-message handlers run after this listen handler returns. Reopening
+// here would use the old mirror and show the removed avatar again. The Core
+// broadcasts the authoritative list after REM; that handler reopens Watch-.
+            gRemRefresh = TRUE;
             llMessageLinked(LINK_SET, LM_UI_CMD, "REM|" + (string)num, "");
-            showRemoveMenu();
             return;
         }
     }
 
-// text valve input, UI_STATE mirror, debug replies
+// text valve input, UI_STATE mirror, memory replies
     link_message(integer sender_num, integer num, string str, key id)
     {
         if (num == LM_MENU_OPEN)
@@ -988,6 +1058,11 @@ state_entry()
                 gWatch = [];
             else
                 gWatch = llParseString2List(str, [","], []);
+            if (gRemRefresh)
+            {
+                gRemRefresh = FALSE;
+                showRemoveMenu();
+            }
             return;
         }
 
@@ -1012,7 +1087,7 @@ state_entry()
                 return;
 
             list f = llParseString2List(str, ["|"], []);
-            string mline = "Debug: " + llList2String(f, 0) + " - " +
+            string mline = "Memory: " + llList2String(f, 0) + " - " +
                 memPct((integer)llList2String(f, 1));
             string bld = llList2String(f, 2);
             if (bld != "")
@@ -1025,7 +1100,7 @@ state_entry()
                 if (cg != "")
                 {
                     list gf = llParseString2List(cg, ["|"], []);
-                    llOwnerSay("Debug: Core made no pass for " +
+                    llOwnerSay("History: Core made no pass for " +
                         gapText((integer)llList2String(gf, 0)) +
                         ", ending " + sltFromUnix((integer)llList2String(gf, 1)) +
                         " SLT - frozen, detached or logged out.");
@@ -1039,7 +1114,7 @@ state_entry()
                 {
                     list sf = llParseString2List(sv, ["|"], []);
                     if (llGetListLength(sf) == 3)
-                        llOwnerSay("Debug: sim starved the HUD " +
+                        llOwnerSay("History: sim starved the HUD " +
                             llList2String(sf, 0) + " time(s) while worn, longest " +
                             llList2String(sf, 1) + "s, last at " +
                             sltFromUnix(llList2Integer(sf, 2)) +

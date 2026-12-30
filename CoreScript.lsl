@@ -1,7 +1,7 @@
-// Opossum Labs Awareness HUD v1.1 - Core Script
+// Opossum Labs Awareness HUD v1.2 - Core Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
-// Version 1.1 - the current release, carrying the most recent fixes
-// (build 122726113).
+// Version 1.2 - draft release candidate for field testing
+// (build 122926116).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -17,6 +17,10 @@
 // holds the whole map in its heap.
 // Round 113 changes "Menu = settings" to "Menu = main menu" in the
 // missing-help message. Detection, protocols and memory gates are unchanged.
+
+// Round 114 advances the v1.2 draft build; no Core behavior changes.
+// Round 115 advances the draft after the alt field test; no Core behavior changes.
+// Round 116 validates the full UUID hex form. The Companion resolves names before ADD.
 
 // ---------- constants and globals ----------
 integer MAX_WATCHED = 20;
@@ -45,11 +49,11 @@ integer SCOPE_RADIUS = 1;
 integer SCOPE_PARCEL = 2;
 
 string P = "SMH.";
-string BUILD_NUM = "122726113";
+string BUILD_NUM = "122926116";
 
 integer CDBG_SLOTS = 8;
 
-string HUD_VERSION = "1.1";
+string HUD_VERSION = "1.2";
 
 integer LM_LANG_ASK = 19024;
 integer LM_LANG_TELL = 19025;
@@ -118,19 +122,23 @@ integer validUUID(string s)
 {
     if (llStringLength(s) != 36)
         return FALSE;
-    if (llGetSubString(s, 8, 8) != "-")
+    integer i;
+    for (i = 0; i < 36; i++)
+    {
+        string c = llGetSubString(s, i, i);
+        if (i == 8 || i == 13 || i == 18 || i == 23)
+        {
+            if (c != "-")
+                return FALSE;
+        }
+        else if (llSubStringIndex("0123456789abcdefABCDEF", c) == -1)
+            return FALSE;
+    }
+// A key cast does not validate hex. Check every digit explicitly and
+// reject the null key before the watch list stores the value.
+    if (s == (string)NULL_KEY)
         return FALSE;
-    if (llGetSubString(s, 13, 13) != "-")
-        return FALSE;
-    if (llGetSubString(s, 18, 18) != "-")
-        return FALSE;
-    if (llGetSubString(s, 23, 23) != "-")
-        return FALSE;
-// key truthiness is TRUE only for a valid, non-null key, so a
-// dash-shaped but non-hex string (or the null key) fails here
-    if ((key)s)
-        return TRUE;
-    return FALSE;
+    return TRUE;
 }
 
 string safeName(key id)

@@ -2,11 +2,129 @@
 
 Opossum Labs Awareness HUD. A version is a build number: MMDDYY plus the
 development round (121126093 = December 11 2026, round 93). Scripts changed in
-the same round share one build number. Status Check (Settings > Debug)
+the same round share one build number. Status Check (Settings > Status Check)
 prints all four builds; compare them with this repository's VERSION file.
 Entries are newest first, and each entry lists only the scripts that changed.
 Builder notes in older entries are historical; use the newest entry for the
 current update path.
+
+## v1.2 development line, rounds 97-116
+
+Release-line correction for this draft: v1.1 was introduced at round 96.
+Rounds 97-115 are grouped here as v1.2 development instead of being presented
+as part of the v1.1 release. Their build numbers and historical notes are
+preserved. Round 116 is the current v1.2 release candidate, pushed to main as
+a candidate. Final v1.2 tagging remains gated on field testing.
+
+## Build 122926116 - round 116, 2026-12-29, v1.2 release candidate
+
+Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl,
+CompanionScript.lsl, HelpNotecard.txt, README.md, ARCHITECTURE.md,
+CHANGELOG.md, RELEASE_NOTES_V1_2_DRAFT.md, VERSION
+
+- Added: Watch+ accepts an avatar UUID, a legacy name (First Last), or a
+  username (first.last). The Companion resolves names with one asynchronous
+  llRequestUserKey request, a 30 second timeout, and no self-heal while pending.
+  UUID input remains direct, and only the resolved UUID crosses the ADD wire.
+  Display names are not resolved because the native lookup does not accept
+  them and they are not unique.
+- Fixed: Core UUID validation now checks every hexadecimal digit and rejects
+  the null key instead of relying on a key cast to validate input.
+- Fixed: Watch- no longer reopens immediately from its stale local mirror after
+  REM. It waits for the Core's updated LM_WATCH_LIST broadcast, so the removed
+  avatar disappears from the next dialog without leaving and re-entering.
+- Field data from a round-115 follow-up log: List All printed all 9 rows for
+  a 9-avatar header. The roster showed the same 3 watched avatars that carried
+  [WATCHED] in the listing. Ping, help delivery, and Detector OFF/ON responded.
+  The text log did not verify clickable links, audible sound, light states, or
+  busy-light cleanup.
+- Unchanged: account-age calculation remains approximate and is not altered in
+  this round. Calendar-exact age formatting remains a separate evaluation.
+- Changed: all four scripts carry build 122926116. Data and Registrar have no
+  executable change; Core and Companion carry the changes above.
+- Field data from a round-116 smoke log: redacted-avatar-1 resolved to redacted-avatar-1 (redacted-avatar-key) and was added. redacted-avatar-2
+  resolved and produced Already watching; Watch:4 followed. redacted-avatar-3
+  returned the not-found message, without establishing whether the input was
+  a display name, typo, or nonexistent legacy name. Status Check reported all
+  four matching builds and Diagnostics: none recorded. Fresh free memory was
+  Core 6,144, Data 29,004, Registrar 12,632, and Companion 13,672 bytes.
+  Linkset data reported 123,441 bytes free at 5% used. These immediate
+  readings are not settled measurements and do not test Watch- refresh,
+  direct-UUID, timeout, throttle, offline, or display-name behavior.
+- Field data from a round-116 Watch- follow-up at 20:50: redacted-avatar-4 was removed
+  through a paged dialog, paging worked, and the refreshed dialog omitted the
+  removed entry. This supports the refresh fix for the tested case. Repeated
+  removals, the last entry on a page, the final list entry, and page-number
+  edge cases remain unverified.
+- Verification: static source, documentation, and canvas audits are clean.
+  Round 116 subsequently compiled and passed the supplied smoke log and the
+  paged Watch- removal follow-up. Settled wear-session readings and the full
+  field battery remain. Round 116 is pushed to main as a release candidate.
+  Do not tag it as the final v1.2 release until the remaining field testing is
+  done.
+
+## Build 122726115 - round 115, 2026-12-27, v1.2 draft
+
+Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl,
+CompanionScript.lsl, HelpNotecard.txt, README.md, ARCHITECTURE.md,
+CHANGELOG.md, VERSION
+
+- Fixed: routine Companion CBOOT boot-memory canaries no longer enter the
+  diagnostic ring. Companion boot deletes legacy CBOOT entries left by
+  earlier builds. Watchdog, low-memory, self-heal, Data, and Registrar diagnostic
+  entries remain.
+- Changed: Status Check memory lines now start with Memory:, diagnostic ring
+  lines with Diagnostic:, and freeze or starvation notes with History:.
+  The direct Settings > Status Check path is unchanged.
+- Field data from round 114 on an alt: all four scripts compiled and booted
+  at build 122726114, the new-owner reset ran, and direct Status Check
+  returned all four builds. Boot free memory was Core 6,634, Data 31,372,
+  Registrar 12,992, and Companion 16,622 bytes. The supplied settled readings
+  were Core 3,922, Data 30,548, Registrar 10,396, and Companion 16,622 bytes,
+  changes of -2,712, -824, -2,596, and 0 bytes from boot. Linkset data
+  reported 124,959 bytes free at 4% used. These are one session's readings,
+  not a full field battery.
+- Field finding: the four lines labeled Debug error were routine CBOOT boot
+  canaries, not errors. The latest matched the current boot and the others
+  were retained history. Round 115 corrects that misleading classification.
+- Field data from round 115 on an alt: all four scripts compiled and completed
+  setup at build 122726115. Direct Status Check returned matching builds,
+  Memory: labels, Diagnostics: none recorded, and no CBOOT entries. Fresh
+  post-setup free memory was Core 4,074, Data 30,696, Registrar 10,862, and
+  Companion 16,524 bytes. Linkset data reported 129,586 bytes free at 1% used.
+  These readings were taken immediately after setup, not after a settled wear
+  session.
+- Changed: all four scripts carry build 122726115. Core, Data, and Registrar
+  have no executable change in this round.
+- Verification: static source, documentation, and canvas audits are clean.
+  Round 115 subsequently compiled, completed setup, and passed the fresh
+  direct Status Check regression check on an alt. Settled wear-session
+  readings and the full field battery remain. Do not push this draft as a
+  release until field feedback is done.
+
+## Build 122726114 - round 114, 2026-12-27, v1.2 draft
+
+Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl,
+CompanionScript.lsl, HelpNotecard.txt, README.md, ARCHITECTURE.md,
+CHANGELOG.md, VERSION
+
+- Changed: Settings > Debug is replaced by Settings > Status Check. The
+  Companion's Debug button, dialog function, menu state, and Back branch are
+  removed. The existing Status Check handler runs directly and its report
+  content is unchanged.
+- Changed: all four scripts carry build 122726114 and the v1.2 draft header.
+  Core and Companion show v1.2 in their user-facing version strings. Core,
+  Data, and Registrar have no behavior change in this round.
+- Release history: rounds 97-113 are reclassified as v1.2 development. This
+  includes the memory and resilience work and the round-111 feature removals:
+  the encounter log, Dump/Debug Log reader and toggle, nearest-avatar picker,
+  and manual update check. Direct Watch+ UUID entry remains.
+- Corrected: current documentation uses Settings > Status Check and the
+  all-four build-122726114 draft update path. Older builder notes remain
+  historical.
+- Verification: static draft audits only. No round-114 Second Life compile or
+  field run has been performed, and no new boot or settled memory reading is
+  claimed. Do not push this draft as a release until field feedback is done.
 
 ## Build 122726113 - round 113, 2026-12-27
 
@@ -340,6 +458,8 @@ Changed: CoreScript.lsl, CompanionScript.lsl
   low-water line no longer floods the ten-slot error ring and evicts
   real errors from Status Check.
 
+## Earlier build history
+
 ## Build 121426096 - round 96, 2026-12-14
 
 Changed: CoreScript.lsl, DataScript.lsl, RegistrarScript.lsl,
@@ -350,11 +470,11 @@ CompanionScript.lsl
   MPL-2.0 and must remain full permission and source-visible if you
   redistribute it. Copies already distributed under GPL-3.0 remain
   GPL-3.0; this relicensing applies going forward.
-- Version 1.1 is the current release: the script headers now mark
-  Version 1.1 as the current release carrying the most recent fixes,
-  and the version shown in the boot ready lines, the main menu and
-  the first-wear welcome reads v1.1 (it read v1.0 before). No
-  behavior changed in this round.
+- Version 1.1 was introduced in this round: the script headers marked
+  Version 1.1 as the release carrying the most recent fixes, and the
+  boot ready lines, main menu and first-wear welcome read v1.1 (they
+  read v1.0 before). No behavior changed in this round. Later rounds
+  are grouped by the release-line note at the top of this file.
 
 ## Build 121326095 - round 95, 2026-12-13
 

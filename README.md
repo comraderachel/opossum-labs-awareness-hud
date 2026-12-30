@@ -4,13 +4,13 @@ A Second Life heads-up display that keeps an eye on who is around you: it
 announces arrivals with account age, payment status and viewer language,
 watches for scripted agents region-wide, and alerts the moment a watched
 avatar appears. Everything runs inside the HUD - linkset data and script
-memory only. No backend and no HTTP requests; account details come from
-Second Life's own dataserver.
+memory only. No backend and no HTTP requests; account details and Watch+
+name lookups come from Second Life's own dataserver.
 
 - Arrival announcements with age, payment status, language and flags
 - Watch list with region-wide enter/leave alerts and a sound ping
 - Scripted-agent detection and census counting
-- List All, direct Watch+ by UUID, region census summary
+- List All, Watch+ by UUID, legacy name, or username, region census summary
 - Parcel / radius / region scope, power button, in-world help notecard
 - Self-monitoring: heartbeats, failure sweep, self-healing memory resets
 - Status Check memory and build report; compare builds with VERSION
@@ -19,22 +19,44 @@ Second Life's own dataserver.
 
 | File | Role | Build |
 |---|---|---|
-| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 122726113 |
-| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 122726113 |
-| `RegistrarScript.lsl` | Arrival lookups, List All, census, self-heal | 122726113 |
-| `CompanionScript.lsl` | Menus, dialogs, most formatted chat output, Watch+, Core watchdog, self-heal | 122726113 |
-| `HelpNotecard.txt` | In-world help notecard | v1.1 |
+| `CoreScript.lsl` | Settings, watch list, panel buttons, power light, persistence, failure sweep, language map | 122926116 |
+| `DataScript.lsl` | Detection engine: arrivals, sweeps, watch alerts, region slowdown watch | 122926116 |
+| `RegistrarScript.lsl` | Arrival lookups, List All, census, self-heal | 122926116 |
+| `CompanionScript.lsl` | Menus, dialogs, formatted output, Watch+ name lookup, Core watchdog, self-heal | 122926116 |
+| `HelpNotecard.txt` | In-world help notecard | v1.2 release candidate |
 
-Current round: build 122726113 corrects repository instructions and stale
-text in all four scripts. Detection, protocols, memory gates, and menu
-behavior are unchanged. Paste all four scripts from the table together and
-replace the help notecard when updating any existing unit; this also avoids
-mixing pre-108 endpoints. New installations use the same four files. Round
-113 has static source and documentation verification only, with no Second
-Life compile or field run. The latest field evidence remains the first
-round-111 boot: Core 6,634 free, Data 31,372 free, Registrar 12,992 free,
-and Companion 16,110 free. Settled Status Check readings and the full field
-battery remain outstanding.
+Current release candidate: build 122926116 is the round-116 v1.2 candidate
+pushed to GitHub main. Final v1.2 tagging remains gated on the outstanding
+field tests.
+It groups the post-v1.1 memory and resilience work, including the round-111
+memory diet and its feature removals, into v1.2. Round 114 replaced
+Settings > Debug with direct Settings > Status Check. Round 115 keeps
+routine boot canaries out of the error ring and clarifies the report labels.
+Round 116 adds Watch+ legacy-name and username lookup in the Companion and
+full UUID hex validation in the Core. It also fixes Watch- reopening from a
+stale mirror: the dialog now waits for the Core's updated watch-list broadcast.
+UUID input remains direct; display names are not resolved. Detection,
+account-data protocols, and memory gates are unchanged. Paste all four
+release-candidate scripts together and replace the help notecard for testing. Round 114 compiled and ran on an alt: boot readings
+were Core 6,634 free, Data 31,372, Registrar 12,992, and Companion 16,622;
+the supplied settled readings were Core 3,922, Data 30,548, Registrar 10,396,
+and Companion 16,622, with 124,959 bytes of linkset data free. Round 115 has
+since compiled, completed setup, and passed a fresh direct Status Check on an
+alt. Fresh post-setup free readings were Core 4,074, Data 30,696, Registrar
+10,862, and Companion 16,524, with 129,586 bytes of linkset data free. A later
+Round 115 List All log printed all 9 rows for a 9-avatar header and tagged the
+same 3 watched avatars shown in the roster; ping, help, and power toggles also
+responded. Round 116 has since compiled and passed a user-supplied smoke log.
+Watch+ resolved redacted-avatar-1 to redacted-avatar-1 and added the UUID, resolved
+redacted-avatar-2 and rejected a duplicate, and returned the not-found path for
+redacted-avatar-3. Status Check reported matching builds, Diagnostics: none
+recorded, fresh free memory of Core 6,144, Data 29,004, Registrar 12,632,
+and Companion 13,672 bytes, with 123,441 bytes of linkset data free at 5%
+used. These are immediate readings, not settled wear-session measurements.
+A 20:50 follow-up removed redacted-avatar-4 through a paged Watch- dialog, and the
+refreshed dialog omitted her. Repeated Watch- edge cases, direct-UUID,
+timeout and throttle behavior, offline and display-name cases, settled
+readings, and the full field battery remain outstanding.
 
 ARCHITECTURE.md has per-script state and data-flow diagrams (Mermaid
 renders on GitHub).
@@ -47,9 +69,9 @@ renders on GitHub).
    live in any prim of the linkset; the Core rebuilds its default panel
    placement on boot.
 2. Create a new script in the object, paste one file into it, save, and
-   repeat for all four scripts. For a round-113 update, paste all four build
-   122726113 scripts together and replace the help notecard. Settings >
-   Debug > Status Check prints each script's build number and free memory.
+   repeat for all four scripts. For the round-116 release candidate, paste all four build
+   122926116 scripts together and replace the help notecard. Settings >
+   Status Check prints each script's build number and free memory.
    Compare the builds with VERSION to confirm what is running.
 3. Create a notecard, paste the help notecard text, and name it exactly
    `Awareness Hud Help` (the Core looks for this name).
@@ -137,7 +159,7 @@ and prim count are all yours.
    section documents the reseat command that brings it back; Status
    Check prints the reseat channel.
 7. Press the Menu Button to open the main menu. Status is there; the
-   memory and build report is under Settings > Debug > Status Check. All
+   memory and build report is under Settings > Status Check. All
    four builds should match the table above.
 
 ### Changing the fixed names
@@ -200,7 +222,7 @@ second detection sweep is separate and unchanged, and the Registrar's
 housekeeping timer is adaptive: 2 seconds while work is in flight,
 10 seconds idle. Whoever notices, the power light tells the wearer.
 The Registrar resets when free memory has halved against its boot floor.
-The Companion resets below 2,000 free and below half its CBOOT reading;
+The Companion resets below 2,000 free and below half its boot reading;
 its low report requires below 2,500 and a drop of more than 25%. Both
 reset only when all work is quiet - the quiescence gates matter, a reset
 mid-listing would be worse than low memory. The Companion reads free
@@ -216,9 +238,9 @@ Invariants to respect when editing:
   Life's region list (at most 100 avatars), filters to scope, then trims
   output to 20; Summary samples at most 60 before scope filtering.
 - Flush listing output at 10 lines or 900 bytes (llOwnerSay caps at 1024).
-- For round 113, paste all four build 122726113 scripts together and
+- For the round-116 release candidate, paste all four build 122926116 scripts together and
   replace the help notecard. Later rounds may change fewer scripts; follow
-  the newest changelog entry. Read builds back from Settings > Debug >
+  the newest changelog entry. Read builds back from Settings >
   Status Check and compare each one with VERSION.
 - User functions are defined above `default`; only event handlers live
   inside it. Audit function placement, global declarations, define-before-use,
@@ -252,11 +274,18 @@ Invariants to respect when editing:
 - In busy regions the memory guards trip on purpose: List All can answer
   with a short memory note until the region quiets down. The HUD degrades
   instead of intentionally exceeding its memory guards.
-- Watch+ requires an avatar UUID. Watch List shows clickable name
-  links, not the raw UUID text; copy keys from a profile or ask the resident.
-- Round 111 reduced source size. The first fresh field boot measured Data
-  at 31,372 free and Companion at 16,110 free; settled in-world readings
-  and the full field battery are still required.
+- Watch+ accepts an avatar UUID, a legacy name (First Last), or a username
+  (first.last). One asynchronous name lookup runs at a time and expires after
+  30 seconds. Display names are not resolved because the native lookup does
+  not accept them and they are not unique. Lookup throttles are shared with
+  other scripts owned by the same owner in the region.
+- Watch List shows clickable name links, not the raw UUID text.
+- Rounds 114 and 115 supplied alt boot, Status Check, and one List All evidence
+  log, not a full field battery or proof across regions. Round 116 now has a
+  smoke log for username, legacy-name, duplicate, and not-found paths, plus a
+  paged Watch- removal follow-up. It still needs repeated Watch- edge cases,
+  direct-UUID, timeout, throttle, offline, display-name, settled memory, and
+  full field testing.
 - Under memory pressure the Data Script tracks fewer avatars and slows
   its sweep from 2 s to 10 s, and says so in chat.
 - On parcels that disallow scripts the HUD is dormant - no detection,
@@ -273,7 +302,8 @@ Invariants to respect when editing:
 ## Compatibility
 
 Second Life regions (LSL, Mono runtime). No database, no listener ports,
-and no HTTP requests. Account details use Second Life's dataserver.
+and no HTTP requests. Account details and Watch+ name lookups use Second
+Life's dataserver.
 Works as an attachment in any linkset.
 
 ## License and branding

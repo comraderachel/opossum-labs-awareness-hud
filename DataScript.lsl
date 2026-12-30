@@ -1,7 +1,7 @@
-// Opossum Labs Awareness HUD v1.1 - Data Script
+// Opossum Labs Awareness HUD v1.2 - Data Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
-// Version 1.1 - the current release, carrying the most recent fixes
-// (build 122726113).
+// Version 1.2 - draft release candidate for field testing
+// (build 122926116).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -14,8 +14,13 @@
 // region against what it already knows and hands every account
 // lookup to the Registrar. It never touches the dataserver. Round 111
 // removed the nearest-avatar picker and manual update check. The Companion's
-// direct UUID action is Watch+; updates come from the repo or redelivery.
+// Watch+ accepts UUID, legacy name, or username; the Companion resolves
+// names before ADD. Updates come from the repo or redelivery.
 // Round 113 corrects comments and the build stamp only.
+
+// Round 114 advances the v1.2 draft build; detection is unchanged.
+// Round 115 advances the draft after the alt field test; detection is unchanged.
+// Round 116 advances the draft; detection and the ADD wire format are unchanged.
 
 // ---------- constants and globals ----------
 integer LM_SAY = 19027;
@@ -31,7 +36,7 @@ integer LM_MEM_ASK = 19036;
 integer LM_MEM_TELL = 19037;
 
 string P = "SMH.";
-string BUILD_NUM = "122726113";
+string BUILD_NUM = "122926116";
 
 integer ERR_LOG_SLOTS = 10;
 

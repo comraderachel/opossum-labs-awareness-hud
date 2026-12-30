@@ -1,6 +1,6 @@
 ==========================================================================
                         OPOSSUM LABS AWARENESS HUD
-                        HELP GUIDE - VERSION 1.1
+                        HELP GUIDE - VERSION 1.2
 ==========================================================================
 
 CONTENTS
@@ -65,7 +65,7 @@ Power Button: the light is the HUD's whole story at a
   SOLID RED: paused - a true standby. While OFF the HUD does
   no region counting at all, and Summary and List All
   politely refuse until you turn it back on - just click
-  the power button again. Everything else (Status, Debug,
+  the power button again. Everything else (Status, Status Check,
   Watch+, Watch-, Watch List) keeps working while it is off.
   BLINKING GREEN (dim): the HUD is fetching account data (a
   List All you just clicked, or the one-line summary after
@@ -122,8 +122,9 @@ List All: lists up to 20 people in your Area, never yourself,
   fetching. It can run while ordinary detection is paused,
   subject to its own memory guard. It is not a complete list
   of everyone in a busy region.
-Watch+: add someone to your watch list by avatar key
-  (UUID), directly from the main menu (see section 5).
+Watch+: add someone by avatar UUID, legacy name
+  (First Last), or username (first.last), directly from the
+  main menu (see section 5).
 Watch-: remove someone from your watch list.
 Watch List: show your watch list as clickable name links.
   Long lists are split into chat batches of at most 900 bytes.
@@ -131,9 +132,9 @@ Status: quick summary of on/off, Area (where the HUD is
   watching), watch count, and a warning naming any script
   that has stopped (all quiet when every script is
   healthy). The line ends with the build number
-  (e.g. "Build:122726113") - quote it when reporting an
+  (e.g. "Build:122926116") - quote it when reporting an
   issue. (Memory is NOT here
-  anymore - use Settings > Debug > Status Check for that.)
+  anymore - use Settings > Status Check for that.)
 Settings: opens the settings submenu (below).
 
 Things the panel already has buttons for (Power, Help, and the
@@ -166,12 +167,11 @@ Area: where and how wide the HUD watches, in two steps.
   example a replacement unit after an update - is not built
   into this version: re-add your entries on the new copy, as
   section 10 explains.)
-Debug: opens the diagnostics submenu:
-  Status Check: a troubleshooting report with the HUD
+Status Check: opens the troubleshooting report directly with the HUD
   version, your current settings, the private chat channel,
   the reseat channel, the linkset-data space, and one
   memory line for each of the four scripts, each as
-  "N free (P% used) | Build:122726113". Each script
+  "N free (P% used) | Build:122926116". Each script
   carries its own build number. Compare these builds with
   the VERSION file on the project's GitHub page; there is no
   manual update-check button in this build.
@@ -184,8 +184,11 @@ Debug: opens the diagnostics submenu:
   notes about freezes: a tally of times the HUD could not
   run while worn ("starved the HUD N time(s), longest Xs")
   and any stretch of 5 minutes or more with no detection
-  pass at all. The old Debug Log and Dump Log options are
-  removed; Status Check is the diagnostic report.
+  pass at all. Routine boot-memory readings are not errors and are
+  not added to this history. Legacy boot-canary entries are removed
+  when the Companion starts. The old Debug Log and Dump Log options are
+  removed; Status Check is the diagnostic report. The Debug submenu is
+  also removed, so Settings > Status Check runs the report directly.
 Wipe: erase ALL saved settings, the watch list and the
   troubleshooting history (the error log and the freeze and
   gap records that Status Check reports), then reset all
@@ -198,29 +201,40 @@ Back: go back one level - from the Radius size dialog back to
   the main menu.
 
 POP-UP TEXT BOXES:
-A few HUD actions (Watch+ for a watch-list key, Custom for
-the radius size) open a small text box: type your answer, then
-click "Submit". If you close it with "Ignore", nothing happens -
-just try again. People nearby never see what you type.
-Watch+ takes an avatar key; Watch- removes entries by
-clicking a number button.
+A few HUD actions (Watch+ for an avatar UUID or name, Custom
+for the radius size) open a small text box: type your answer,
+then click "Submit". If you close it with "Ignore", nothing
+happens - just try again. People nearby never see what you type.
+Watch+ takes an avatar UUID, legacy name, or username; Watch-
+removes entries by clicking a number button.
 
 --------------------------------------------------------------------------
 5. THE WATCH LIST
 --------------------------------------------------------------------------
 Adding someone: click Watch+ in the main menu. A small
-text box pops up; paste the avatar key (UUID) into the box and
-click "Submit". (Adding someone who is already on the list just
-gets a friendly "Already watching" message - no duplicates.)
-The old nearest-avatar picker is removed in this build.
+text box pops up. Enter an avatar UUID, a legacy name such as
+"First Last", or a username such as "first.last", then click
+"Submit". Name lookup uses Second Life's dataserver and works
+even when that person is offline. One lookup runs at a time.
+Adding someone who is already on the list just gets a friendly
+"Already watching" message - no duplicates.
+
+Display names are not resolved. They are not unique, and the
+native name lookup accepts legacy-name and username forms, not
+display names. If the person's display name differs from their
+legacy name or username, use that legacy name, username, or UUID.
+The old nearest-avatar picker remains removed.
 
 An avatar key looks like this:
 
 > your-avatar-key
 
-Where to get a key: ask the person for their avatar key, or
-copy it from their profile in your viewer. Watch List shows
-clickable name links, not the raw UUID text.
+You can still paste a key instead of using a name. Ask the person
+for their avatar key or copy it from their profile in your viewer.
+Watch List shows clickable name links, not the raw UUID text.
+If a lookup is not found, times out, or cannot start, try again
+shortly or use a UUID. Name lookups share Second Life's throttles
+with other scripts owned by the same owner in that region.
 
 Tips:
 - If you close the pop-up with "Ignore", nothing happens.
@@ -230,6 +244,8 @@ Tips:
   name links, numbered, six per page - click the number
   button that matches the name to remove that entry (the
   "More" button flips to the next page). No typing needed.
+  After each removal, the dialog rebuilds from the updated
+  list, so the removed name does not remain as an option.
 - Moving your list to another copy of the HUD? That is not
   built into this version. Re-add your entries with Watch+
   on the new copy.
@@ -412,7 +428,7 @@ their own as the region quiets down - the pause protects the
 HUD from crashing. Menus still work while alerts are paused.
 Summary uses a separate capped census and can still provide a
 count when its own memory guard allows; it can also refuse the
-count. Settings > Debug > Status Check shows the live memory
+count. Settings > Status Check shows the live memory
 numbers.
 
 Some parcels have SCRIPTS DISABLED (welcome areas, infohubs,
@@ -502,7 +518,7 @@ alone again.)
 5. The HUD is partly or fully off the screen.
    Chat the reseat command on the HUD's private channel and
    it hops back to its default seat on the right edge. The
-   channel is printed in Status Check (Settings > Debug;
+   channel is printed in Status Check (Settings > Status Check;
    look for "Reseat:"). The command is the channel number,
    a space, then the word reseat:
 
@@ -554,12 +570,12 @@ the redeliver function on the SL Marketplace -
 https://marketplace.secondlife.com/stores/148048
 The scripts are full permission, so you can also copy the
 latest versions from the GitHub repository above and paste
-them into your HUD's inventory. For round 113, paste all four
-build 122726113 scripts together: Core Script, Data Script,
+them into your HUD's inventory. For round 116, paste all four
+build 122926116 scripts together: Core Script, Data Script,
 Registrar Script and Companion Script. Replace this notecard
 too. This update path applies to every existing unit and avoids
 mixing endpoints from round 107 or earlier. Use Settings >
-Debug > Status Check and the repository VERSION file to confirm
+Status Check and the repository VERSION file to confirm
 all four builds; the old Settings > Update button is removed.
 
 ==========================================================================

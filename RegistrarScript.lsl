@@ -1,7 +1,7 @@
-// Opossum Labs Awareness HUD v1.1 - Registrar Script
+// Opossum Labs Awareness HUD v1.2 - Registrar Script
 // Copyright (C) 2026 Opossum Labs (rachel.possum)
-// Version 1.1 - the current release, carrying the most recent fixes
-// (build 122726113).
+// Version 1.2 - draft release candidate for field testing
+// (build 122926116).
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -10,8 +10,9 @@
 // if you redistribute it.
 //
 // Source and docs: github.com/comraderachel/opossum-labs-awareness-hud
-// This script owns every account-data fetch: arrival lookups, List All,
-// and the census. Its
+// This script owns arrival and account-data fetches: arrival lookups,
+// List All, and the census. The Companion owns the separate Watch+ name
+// lookup. Its
 // memory guards are priced against live population with reserves
 // anchored to this boot's floor, every cap (arrival rows, the request
 // table, the language cache) is priced against the same floor so a
@@ -22,12 +23,16 @@
 // Round 113 corrects the scan-wave comment; request batching and memory
 // gates are unchanged.
 
+// Round 114 advances the v1.2 draft build; lookups and memory gates are unchanged.
+// Round 115 advances the draft; lookups and memory gates are unchanged.
+// Round 116 advances the draft; account lookups and memory gates are unchanged.
+
 // ---------- constants and globals ----------
 string P = "SMH.";
 
 string MSG_OFF_STANDBY = "The detector is off - click the power button to turn it back on.";
 string MSG_CENSUS_MEM = "Too little free memory to count this region safely right now - try again when it is quieter.";
-string BUILD_NUM = "122726113";
+string BUILD_NUM = "122926116";
 
 integer LM_SAY = 19027;
 integer LM_MENU_OPEN = 19028;
