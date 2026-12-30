@@ -225,7 +225,7 @@ display names. If the person's display name differs from their
 legacy name or username, use that legacy name, username, or UUID.
 The old nearest-avatar picker remains removed.
 
-An avatar key looks like this:
+An avatar key uses the standard UUID format:
 
 > your-avatar-key
 

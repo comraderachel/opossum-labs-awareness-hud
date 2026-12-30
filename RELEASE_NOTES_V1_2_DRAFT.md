@@ -6,11 +6,9 @@ Suggested tag after validation: `v1.2`.
 
 Current release-candidate builds: Core 122926116, Data 122926116, Registrar 122926116, and Companion 122926116, all round 116.
 
-## Release history correction
+## Release history
 
-Version 1.1 was introduced at round 96. Rounds 97-113 were still being presented as part of the v1.1 release even though they contain substantial later memory, resilience, and feature work. This draft regroups those rounds as the v1.2 development line. Round 114 was the first v1.2 release candidate and received an alt boot and Status Check test. Round 116 is the current release candidate.
-
-The original build numbers and historical notes remain in CHANGELOG.md. The correction changes their release-line grouping, not the recorded build facts. Current navigation and update instructions come from the newest entry.
+CHANGELOG.md summarizes Beta, 1.0, 1.1, and the current 1.2 RC. Round 116 is the current release candidate. This document retains the candidate's detailed test path and remaining limits.
 
 ## Memory and resilience since v1.1
 
@@ -78,14 +76,14 @@ The original build numbers and historical notes remain in CHANGELOG.md. The corr
 
 ### Round 116 smoke field result
 
-- A user-supplied build-122926116 log showed redacted-avatar-1 resolving to redacted-avatar-1 (redacted-avatar-key) and being added. redacted-avatar-2 resolved and produced Already watching, with Watch:4 afterward. redacted-avatar-3 returned the not-found message; the log does not establish whether that input was a display name, typo, or nonexistent legacy name.
+- A user-supplied build-122926116 log showed a username resolving to its legacy name and being added. A legacy-name lookup produced Already watching, with Watch:4 afterward. An unknown input returned the not-found message; the log does not establish whether that input was a display name, typo, or nonexistent legacy name.
 - Status Check reported all four matching builds and Diagnostics: none recorded. Fresh free memory was Core 6,144, Data 29,004, Registrar 12,632, and Companion 13,672 bytes. Linkset data reported 123,441 bytes free at 5% used.
 - Against Round 115 fresh readings, free-memory deltas were Core +2,070, Data -1,692, Registrar +1,770, and Companion -2,852 bytes; linkset data was -6,145 bytes. Different sessions and occupancy make these descriptive, not controlled measurements.
 - These immediate readings do not complete settled-memory testing or the full field battery. Watch- refresh, direct UUID entry, timeout, throttle, offline, and display-name cases remain untested by this log.
 
 ### Round 116 Watch- follow-up
 
-- At 20:50, a user-supplied log reported `Removed redacted-avatar-4 from the watch list.` Paging worked and the refreshed dialog omitted the removed entry. This supports the Watch- refresh fix for the tested paged removal.
+- At 20:50, a user-supplied log reported that an avatar was removed from the watch list. Paging worked and the refreshed dialog omitted the removed entry. This supports the Watch- refresh fix for the tested paged removal.
 - This single report does not verify repeated removals, the last entry on a page, the final list entry, or every page-number edge case. Direct UUID entry, timeout, throttle, offline, display-name, settled-memory, and full field testing also remain outstanding.
 
 ## Limits that remain
